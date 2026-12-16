@@ -1,0 +1,487 @@
+#!/usr/bin/env python3
+"""Download official sanctions lists and build compact JSON indexes for the web app.
+
+Sources (all official, free to use):
+  ofac_sdn   US Treasury OFAC SDN list (public domain)
+  ofac_cons  US Treasury OFAC Consolidated non-SDN list (public domain)
+  un         UN Security Council Consolidated List
+  eu         EU Financial Sanctions Files (consolidated list)
+  uk         UK Sanctions List (FCDO), the single UK list since 28 Jan 2026
+  uae        UAE Local Terrorist List (EOCN / Executive Office for Control & Non-Proliferation)
+
+Each source is written to docs/data/<source>.json. If a download or parse fails, the
+previous file is kept and meta.json marks that source as stale, so one broken
+publisher never empties the index.
+
+Usage:
+  python scripts/build_index.py                 # download everything
+  python scripts/build_index.py --offline DIR   # parse local files from DIR (tests)
+"""
+from __future__ import annotations
+
+import argparse
+import csv
+import datetime as dt
+import io
+import json
+import re
+import sys
+import traceback
+from pathlib import Path
+from urllib.parse import urljoin
+
+from lxml import etree, html
+
+ROOT = Path(__file__).resolve().parent.parent
+OUT = ROOT / "docs" / "data"
+MANUAL = ROOT / "data" / "manual"
+
+UA = "Mozilla/5.0 (compatible; ClearCheck-MVP list updater; +https://github.com)"
+
+SOURCES = {
+    "ofac_sdn": {
+        "label": "OFAC SDN (USA)",
+        "url": "https://sanctionslistservice.ofac.treas.gov/api/PublicationPreview/exports/SDN.XML",
+        "file": "SDN.XML",
+    },
+    "ofac_cons": {
+        "label": "OFAC Consolidated non-SDN (USA)",
+        "url": "https://sanctionslistservice.ofac.treas.gov/api/PublicationPreview/exports/CONSOLIDATED.XML",
+        "file": "CONSOLIDATED.XML",
+    },
+    "un": {
+        "label": "UN Security Council Consolidated List",
+        "url": "https://scsanctions.un.org/resources/xml/en/consolidated.xml",
+        "file": "un.xml",
+    },
+    "eu": {
+        "label": "EU Consolidated Financial Sanctions",
+        "url": "https://webgate.ec.europa.eu/fsd/fsf/public/files/xmlFullSanctionsList_1_1/content?token=dG9rZW4tMjAxNw",
+        "file": "eu.xml",
+    },
+    "uk": {
+        "label": "UK Sanctions List (FCDO)",
+        "url": "https://sanctionslist.fcdo.gov.uk/docs/UK-Sanctions-List.csv",
+        "file": "uk.csv",
+    },
+    "uae": {
+        "label": "UAE Local Terrorist List (EOCN)",
+        "url": "https://www.uaeiec.gov.ae/en-us/un-page?p=2",
+        "file": "uae.xlsx",
+    },
+}
+
+
+# ---------------------------------------------------------------- helpers
+
+def clean(s) -> str:
+    if s is None:
+        return ""
+    s = str(s).replace("\xa0", " ")
+    return re.sub(r"\s+", " ", s).strip()
+
+
+def uniq(items):
+    seen, out = set(), []
+    for x in items:
+        x = clean(x)
+        if x and x.lower() not in seen:
+            seen.add(x.lower())
+            out.append(x)
+    return out
+
+
+def has_non_latin(s: str) -> bool:
+    return bool(re.search(r"[Ѐ-ӿ؀-ۿݐ-ݿ一-鿿]", s or ""))
+
+
+def entry(id_, type_, names, dobs=(), countries=(), programs=(), listed="", extra=""):
+    names = uniq(names)
+    if not names:
+        return None
+    latin = [n for n in names if not has_non_latin(n)]
+    orig = [n for n in names if has_non_latin(n)]
+    e = {"i": str(id_), "t": type_, "n": latin or orig}
+    if latin and orig:
+        e["o"] = orig
+    d = uniq(dobs)
+    if d:
+        e["d"] = d
+    c = uniq(countries)
+    if c:
+        e["c"] = c
+    p = uniq(programs)
+    if p:
+        e["p"] = p
+    if listed:
+        e["l"] = clean(listed)[:10]
+    if extra:
+        e["x"] = clean(extra)[:300]
+    return e
+
+
+def strip_ns(tree):
+    for el in tree.iter():
+        if isinstance(el.tag, str) and "}" in el.tag:
+            el.tag = el.tag.split("}", 1)[1]
+    return tree
+
+
+def parse_xml(data: bytes):
+    parser = etree.XMLParser(recover=True, huge_tree=True, resolve_entities=False, no_network=True)
+    return strip_ns(etree.fromstring(data, parser))
+
+
+def t(el, path):
+    x = el.find(path)
+    return clean(x.text) if x is not None and x.text else ""
+
+
+# ---------------------------------------------------------------- OFAC
+
+def parse_ofac(data: bytes):
+    root = parse_xml(data)
+    published = t(root, "publshInformation/Publish_Date")
+    out = []
+    for e in root.iter("sdnEntry"):
+        typ = {"Individual": "P", "Entity": "E", "Vessel": "V", "Aircraft": "A"}.get(t(e, "sdnType"), "E")
+        def full(node):
+            first, last = t(node, "firstName"), t(node, "lastName")
+            return clean(f"{first} {last}")
+        names = [full(e)]
+        for a in e.iter("aka"):
+            names.append(full(a))
+        dobs = [t(x, "dateOfBirth") for x in e.iter("dateOfBirthItem")]
+        countries = [t(x, "country") for x in e.iter("nationality")]
+        countries += [t(x, "country") for x in e.iter("citizenship")]
+        programs = [clean(p.text) for p in e.iter("program")]
+        en = entry(t(e, "uid"), typ, names, dobs, countries, programs)
+        if en:
+            out.append(en)
+    return out, normalize_date(published)
+
+
+# ---------------------------------------------------------------- UN
+
+def parse_un(data: bytes):
+    root = parse_xml(data)
+    published = root.get("dateGenerated", "")
+    out = []
+    for kind, tag, alias_tag in (("P", "INDIVIDUAL", "INDIVIDUAL_ALIAS"), ("E", "ENTITY", "ENTITY_ALIAS")):
+        for e in root.iter(tag):
+            parts = [t(e, f) for f in ("FIRST_NAME", "SECOND_NAME", "THIRD_NAME", "FOURTH_NAME")]
+            names = [" ".join(p for p in parts if p)]
+            orig = t(e, "NAME_ORIGINAL_SCRIPT")
+            if orig:
+                names.append(orig)
+            for a in e.iter(alias_tag):
+                names.append(t(a, "ALIAS_NAME"))
+            dobs = []
+            for d in e.iter("INDIVIDUAL_DATE_OF_BIRTH"):
+                dobs.append(t(d, "DATE") or t(d, "YEAR"))
+            countries = [clean(v.text) for n in e.iter("NATIONALITY") for v in n.iter("VALUE") if v.text]
+            ref = t(e, "REFERENCE_NUMBER") or t(e, "DATAID")
+            en = entry(ref, kind, names, dobs, countries, [t(e, "UN_LIST_TYPE")], t(e, "LISTED_ON"))
+            if en:
+                out.append(en)
+    return out, normalize_date(published)
+
+
+# ---------------------------------------------------------------- EU
+
+def parse_eu(data: bytes):
+    root = parse_xml(data)
+    published = root.get("generationDate", "")
+    out = []
+    for e in root.iter("sanctionEntity"):
+        st = e.find("subjectType")
+        code = st.get("code", "") if st is not None else ""
+        typ = "P" if code == "person" else "E"
+        names = []
+        for na in e.iter("nameAlias"):
+            whole = na.get("wholeName") or " ".join(
+                x for x in (na.get("firstName"), na.get("middleName"), na.get("lastName")) if x)
+            names.append(whole)
+        dobs = [b.get("birthdate") or b.get("year") or "" for b in e.iter("birthdate")]
+        countries = [c.get("countryDescription", "") for c in e.iter("citizenship")]
+        progs = [r.get("programme", "") for r in e.iter("regulation")]
+        ref = e.get("euReferenceNumber") or e.get("logicalId", "")
+        listed = e.get("designationDate", "")
+        en = entry(ref, typ, names, dobs, countries, progs, listed)
+        if en:
+            out.append(en)
+    return out, normalize_date(published)
+
+
+# ---------------------------------------------------------------- UK
+
+def _col(headers, *needles, exclude=()):
+    for i, h in enumerate(headers):
+        hl = h.lower()
+        if all(n in hl for n in needles) and not any(x in hl for x in exclude):
+            return i
+    return None
+
+
+def parse_uk(data: bytes):
+    text = data.decode("utf-8-sig", errors="replace")
+    rows = list(csv.reader(io.StringIO(text)))
+    published = ""
+    hdr_i = None
+    for i, r in enumerate(rows[:10]):
+        joined = " ".join(r).lower()
+        if "unique id" in joined and "name 6" in joined:
+            hdr_i = i
+            break
+        m = re.search(r"(\d{1,2}[/-]\d{1,2}[/-]\d{4}|\d{4}-\d{2}-\d{2}|\d{1,2}-[A-Za-z]{3}-\d{4})", " ".join(r))
+        if m and not published:
+            published = m.group(1)
+    if hdr_i is None:
+        raise ValueError("UK CSV: header row with 'Unique ID' and 'Name 6' not found")
+    h = [clean(x) for x in rows[hdr_i]]
+    c_id = _col(h, "unique id")
+    c_names = [_col(h, f"name {k}") for k in range(1, 7)]
+    c_nonlat = _col(h, "non-latin script", exclude=("type", "language"))
+    c_type = _col(h, "individual", "entity") or _col(h, "designation type")
+    c_dob = _col(h, "d.o.b") if _col(h, "d.o.b") is not None else _col(h, "birth")
+    c_nat = _col(h, "nationalit")
+    c_regime = _col(h, "regime")
+    c_desig = _col(h, "date designated")
+    c_upd = _col(h, "last updated")
+
+    groups: dict[str, dict] = {}
+    for r in rows[hdr_i + 1:]:
+        if not r or c_id is None or c_id >= len(r):
+            continue
+        uid = clean(r[c_id])
+        if not uid:
+            continue
+        g = groups.setdefault(uid, {"names": [], "dobs": [], "nat": [], "prog": [], "type": "E", "listed": ""})
+        get = lambda c: clean(r[c]) if c is not None and c < len(r) else ""
+        # Name 6 is the surname / full entity name, Name 1..5 are given names.
+        given = [get(c) for c in c_names[:5]]
+        name = " ".join([x for x in given if x] + [get(c_names[5])])
+        g["names"].append(name)
+        if get(c_nonlat):
+            g["names"].append(get(c_nonlat))
+        typ = get(c_type).lower()
+        if typ.startswith("indiv"):
+            g["type"] = "P"
+        elif typ.startswith("ship"):
+            g["type"] = "V"
+        for d in re.split(r"[|;]", get(c_dob)):
+            g["dobs"].append(d)
+        g["nat"] += re.split(r"[|;]|\(\d+\)", get(c_nat))
+        g["prog"].append(get(c_regime))
+        g["listed"] = g["listed"] or get(c_desig)
+        if not published and get(c_upd):
+            pass
+    out = []
+    for uid, g in groups.items():
+        en = entry(uid, g["type"], g["names"], g["dobs"], g["nat"], g["prog"], normalize_date(g["listed"]))
+        if en:
+            out.append(en)
+    return out, normalize_date(published)
+
+
+# ---------------------------------------------------------------- UAE
+
+def find_uae_file_url(page: bytes, base: str):
+    doc = html.fromstring(page)
+    links = []
+    for a in doc.iter("a"):
+        href = a.get("href") or ""
+        label = clean(a.text_content()).lower()
+        if re.search(r"\.(xlsx|xls)(\?|$)", href, re.I):
+            score = 0
+            if "local" in (href + label).lower() or "محلي" in label:
+                score += 2
+            if "terror" in (href + label).lower():
+                score += 1
+            links.append((score, urljoin(base, href)))
+    links.sort(key=lambda x: -x[0])
+    return links[0][1] if links else None
+
+
+def parse_table_rows(rows):
+    """Generic parser for the UAE list (xlsx/xls/html table). Finds the header row by keywords."""
+    rows = [[clean(c) for c in r] for r in rows]
+    hdr_i = None
+    for i, r in enumerate(rows[:30]):
+        j = " ".join(r).lower()
+        if ("name" in j or "الاسم" in j) and len([c for c in r if c]) >= 3:
+            hdr_i = i
+            break
+    if hdr_i is None:
+        raise ValueError("UAE: header row not found")
+    h = [x.lower() for x in rows[hdr_i]]
+    def col(*keys, exclude=()):
+        for i, x in enumerate(h):
+            if any(k in x for k in keys) and not any(e in x for e in exclude):
+                return i
+        return None
+    c_en = col("english name", "name (english)", "name in english", "full name", "name", exclude=("arabic", "عرب", "alias", "other", "type"))
+    c_ar = col("arabic", "الاسم", "عرب")
+    c_alias = col("alias", "other name", "a.k.a")
+    c_dob = col("birth", "dob", "ميلاد")
+    c_nat = col("nationality", "جنسية")
+    c_type = col("type", "category", "classification", "النوع", "individual")
+    c_ref = col("ref", "number", "no.", "s/n", "serial", "#", "رقم")
+    c_date = col("listing date", "date of listing", "designation date", "date listed")
+    out = []
+    for k, r in enumerate(rows[hdr_i + 1:], 1):
+        get = lambda c: r[c] if c is not None and c < len(r) else ""
+        names = [get(c_en), get(c_ar)] + re.split(r"[;\n|]", get(c_alias))
+        if not any(clean(n) for n in names):
+            continue
+        typ_raw = get(c_type).lower()
+        typ = "E" if any(w in typ_raw for w in ("entit", "kiyan", "كيان", "company", "organi")) else "P"
+        if not typ_raw and c_dob is not None and not get(c_dob):
+            typ = "E" if re.search(r"\b(ltd|llc|company|est|group|trading|org|foundation|association)\b", get(c_en).lower()) else "P"
+        en = entry(get(c_ref) or f"UAE-{k}", typ, names, [get(c_dob)], [get(c_nat)], ["UAE Local Terrorist List"], normalize_date(get(c_date)))
+        if en:
+            out.append(en)
+    return out
+
+
+def read_spreadsheet(data: bytes, name_hint: str):
+    if data[:4] == b"PK\x03\x04":
+        import openpyxl
+        wb = openpyxl.load_workbook(io.BytesIO(data), read_only=True, data_only=True)
+        out = []
+        for ws in wb.worksheets:
+            rows = [list(r) for r in ws.iter_rows(values_only=True)]
+            try:
+                out += parse_table_rows(rows)
+            except ValueError:
+                continue
+        return out
+    if data[:8] == b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1":
+        import xlrd
+        book = xlrd.open_workbook(file_contents=data)
+        out = []
+        for sh in book.sheets():
+            rows = [sh.row_values(i) for i in range(sh.nrows)]
+            try:
+                out += parse_table_rows(rows)
+            except ValueError:
+                continue
+        return out
+    # HTML table (some sites serve .xls that is really HTML)
+    doc = html.fromstring(data)
+    out = []
+    for tbl in doc.iter("table"):
+        rows = [[clean(c.text_content()) for c in tr.iter("td", "th")] for tr in tbl.iter("tr")]
+        try:
+            out += parse_table_rows(rows)
+        except ValueError:
+            continue
+    return out
+
+
+def parse_uae(data: bytes):
+    return read_spreadsheet(data, "uae"), ""
+
+
+PARSERS = {"ofac_sdn": parse_ofac, "ofac_cons": parse_ofac, "un": parse_un, "eu": parse_eu, "uk": parse_uk, "uae": parse_uae}
+
+
+# ---------------------------------------------------------------- dates
+
+def normalize_date(s: str) -> str:
+    s = clean(s)
+    if not s:
+        return ""
+    for fmt in ("%Y-%m-%d", "%d-%b-%Y", "%m/%d/%Y", "%d/%m/%Y", "%d-%m-%Y", "%d.%m.%Y", "%Y-%m-%dT%H:%M:%S"):
+        for cand in (s[:19] if "T" in s else s[:10], s[:11]):
+            try:
+                return dt.datetime.strptime(cand, fmt).date().isoformat()
+            except ValueError:
+                pass
+    m = re.match(r"(\d{4}-\d{2}-\d{2})", s)
+    return m.group(1) if m else s[:20]
+
+
+# ---------------------------------------------------------------- fetch
+
+def fetch(url: str) -> bytes:
+    import requests
+    r = requests.get(url, headers={"User-Agent": UA, "Accept": "*/*"}, timeout=180)
+    r.raise_for_status()
+    return r.content
+
+
+def fetch_source(key: str):
+    cfg = SOURCES[key]
+    if key == "uae":
+        manual = sorted(MANUAL.glob("uae*.xls*"))
+        try:
+            page = fetch(cfg["url"])
+            url = find_uae_file_url(page, cfg["url"])
+            if url:
+                return fetch(url), url
+            # No spreadsheet link: try tables on the page itself.
+            return page, cfg["url"]
+        except Exception:
+            if manual:
+                print(f"  uae: site unreachable, using manual file {manual[-1].name}")
+                return manual[-1].read_bytes(), f"manual:{manual[-1].name}"
+            raise
+    return fetch(cfg["url"]), cfg["url"]
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--offline", help="directory with already downloaded source files")
+    ap.add_argument("--only", nargs="*", help="limit to these source keys")
+    ap.add_argument("--out", help="output directory (default docs/data)")
+    args = ap.parse_args()
+    global OUT
+    if args.out:
+        OUT = Path(args.out)
+
+    OUT.mkdir(parents=True, exist_ok=True)
+    meta_path = OUT / "meta.json"
+    old_meta = json.loads(meta_path.read_text()) if meta_path.exists() else {"sources": {}}
+    now = dt.datetime.now(dt.timezone.utc).replace(microsecond=0).isoformat()
+    meta = {"built_at": now, "sources": {}}
+    failures = 0
+
+    for key, cfg in SOURCES.items():
+        if args.only and key not in args.only:
+            meta["sources"][key] = old_meta["sources"].get(key, {})
+            continue
+        print(f"[{key}] {cfg['label']}")
+        try:
+            if args.offline:
+                p = Path(args.offline) / cfg["file"]
+                data, url = p.read_bytes(), f"file:{p.name}"
+            else:
+                data, url = fetch_source(key)
+            entries, published = PARSERS[key](data)
+            if len(entries) < 5:
+                raise ValueError(f"only {len(entries)} records parsed; refusing to overwrite")
+            prev = old_meta["sources"].get(key, {}).get("count", 0)
+            if prev and len(entries) < prev * 0.5:
+                raise ValueError(f"record count dropped from {prev} to {len(entries)}; refusing to overwrite")
+            (OUT / f"{key}.json").write_text(json.dumps(entries, ensure_ascii=False, separators=(",", ":")))
+            meta["sources"][key] = {
+                "label": cfg["label"], "url": url, "count": len(entries),
+                "published": published, "fetched_at": now, "status": "ok",
+            }
+            print(f"  ok: {len(entries)} records, published {published or 'n/a'}")
+        except Exception as ex:
+            failures += 1
+            traceback.print_exc()
+            prev = old_meta["sources"].get(key, {})
+            meta["sources"][key] = {**prev, "label": cfg["label"], "status": "stale" if prev.get("count") else "missing",
+                                    "error": f"{type(ex).__name__}: {ex}"[:300], "last_attempt": now}
+            print(f"  FAILED: {ex}")
+
+    meta_path.write_text(json.dumps(meta, ensure_ascii=False, indent=1))
+    print(f"done, {failures} source(s) failed")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

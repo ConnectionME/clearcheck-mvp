@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ClearCheck — sanctions pre-screening</title>
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top no-print">
+  <a href="#" class="brand" data-go="home">ClearCheck</a>
+  <nav>
+    <a href="#" data-go="home">New check</a>
+    <a href="#" data-go="history">History</a>
+    <a href="#" data-go="sources">Sources</a>
+  </nav>
+</header>
+
+<main>
+  <!-- 1. Home / search -->
+  <section id="v-home" class="view">
+    <h1>Screen a name</h1>
+    <p class="muted">OFAC · UN · EU · UK · UAE Local Terrorist List. The name is checked in your browser and is not sent anywhere.</p>
+    <form id="f-search" autocomplete="off">
+      <div class="seg" role="radiogroup">
+        <label><input type="radio" name="type" value="P" checked> Individual</label>
+        <label><input type="radio" name="type" value="E"> Company</label>
+      </div>
+      <label>Full name <span class="muted">(Latin, Arabic or Cyrillic)</span>
+        <input name="name" required placeholder="e.g. Mohamed Al Rashidi / محمد الراشدي / Мохамед Аль-Рашиди"></label>
+      <div class="row">
+        <label class="dobonly">Date or year of birth <span class="muted">(optional)</span>
+          <input name="dob" placeholder="1980 or 1980-05-14"></label>
+        <label>Nationality / country <span class="muted">(optional)</span>
+          <input name="country" placeholder="e.g. UAE"></label>
+      </div>
+      <div class="row">
+        <label>Client / file reference <span class="muted">(optional)</span>
+          <input name="ref" placeholder="e.g. ONB-2026-031"></label>
+        <label>Checked by
+          <input name="user" placeholder="Your name"></label>
+      </div>
+      <button class="primary" type="submit" id="btn-check" disabled>Loading lists…</button>
+    </form>
+    <p id="lists-line" class="muted small"></p>
+  </section>
+
+  <!-- 2. Scanning -->
+  <section id="v-scan" class="view hidden">
+    <div class="scan"><div class="spinner"></div><p id="scan-text">Checking…</p></div>
+  </section>
+
+  <!-- 3. Result -->
+  <section id="v-result" class="view hidden">
+    <div id="verdict" class="verdict"></div>
+    <h2 id="cand-title">Closest records</h2>
+    <ol id="cands" class="cands"></ol>
+    <div id="decision-box" class="card">
+      <h3>Decision</h3>
+      <div class="decisions">
+        <button data-dec="Proceed" class="dec green">Proceed</button>
+        <button data-dec="Escalate" class="dec yellow">Escalate</button>
+        <button data-dec="Reject" class="dec red">Reject</button>
+      </div>
+      <label>Rationale <span class="muted" id="rat-hint">(required for Proceed on a possible match)</span>
+        <textarea id="rationale" rows="3" placeholder="e.g. Different DOB (1990 vs 1971) and nationality; false positive."></textarea></label>
+      <p id="dec-err" class="err"></p>
+    </div>
+  </section>
+
+  <!-- 4. Detail -->
+  <section id="v-detail" class="view hidden">
+    <a href="#" class="back" data-go="result">← Back to results</a>
+    <div id="detail"></div>
+  </section>
+
+  <!-- 5. Report -->
+  <section id="v-report" class="view hidden">
+    <div class="no-print actions">
+      <button class="primary" onclick="window.print()">Save as PDF / Print</button>
+      <button data-go="home">New check</button>
+    </div>
+    <article id="report" class="report"></article>
+  </section>
+
+  <!-- 6. History -->
+  <section id="v-history" class="view hidden">
+    <h1>History</h1>
+    <p class="muted small">Stored in this browser only. Export regularly for your files.</p>
+    <div class="actions"><button id="btn-export">Export CSV</button></div>
+    <table class="tbl"><thead><tr><th>Date</th><th>Name</th><th>Result</th><th>Decision</th><th>By</th><th></th></tr></thead>
+      <tbody id="hist"></tbody></table>
+  </section>
+
+  <section id="v-sources" class="view hidden">
+    <h1>Sources</h1>
+    <table class="tbl"><thead><tr><th>List</th><th>Records</th><th>Published</th><th>Downloaded</th><th>Status</th></tr></thead>
+      <tbody id="src"></tbody></table>
+    <p class="muted small">Lists are downloaded from the official publishers every day. A list marked "stale" failed to update; the previous version is used.</p>
+  </section>
+</main>
+<footer class="no-print muted small">Pre-screening aid. Not legal advice. A green result means no close match was found in the lists above on the dates shown; it does not cover PEPs or adverse media.</footer>
+<script src="matcher.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

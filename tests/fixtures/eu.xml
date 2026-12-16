@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<export xmlns="http://eu.europa.ec/fpi/fsd/export" generationDate="2026-12-15T17:12:00.000+01:00">
+ <sanctionEntity designationDate="2022-02-28" logicalId="13001" euReferenceNumber="EU.1.1">
+  <regulation programme="RUS"/><subjectType code="person"/>
+  <nameAlias firstName="Svetlana" lastName="Kuznetsova" wholeName="Svetlana Kuznetsova"/>
+  <nameAlias wholeName="Светлана Кузнецова" nameLanguage="RU"/>
+  <citizenship countryDescription="RUSSIAN FEDERATION"/><birthdate birthdate="1966-02-03" year="1966"/></sanctionEntity>
+ <sanctionEntity logicalId="13002" euReferenceNumber="EU.1.2"><regulation programme="IRN"/><subjectType code="enterprise"/><nameAlias wholeName="Persian Gulf Petro Co"/></sanctionEntity>
+ <sanctionEntity logicalId="13003" euReferenceNumber="EU.1.3"><regulation programme="SYR"/><subjectType code="person"/><nameAlias firstName="Rami" lastName="Haddad" wholeName="Rami Haddad"/></sanctionEntity>
+ <sanctionEntity logicalId="13004" euReferenceNumber="EU.1.4"><regulation programme="SYR"/><subjectType code="person"/><nameAlias wholeName="Nadia Saleh"/></sanctionEntity>
+ <sanctionEntity logicalId="13005" euReferenceNumber="EU.1.5"><regulation programme="BLR"/><subjectType code="person"/><nameAlias wholeName="Andrei Lukyanov"/></sanctionEntity>
+</export>

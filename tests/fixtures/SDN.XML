@@ -1,0 +1,17 @@
+<?xml version="1.0" standalone="yes"?>
+<sdnList xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns="https://sanctionslistservice.ofac.treas.gov/api/PublicationPreview/exports/XML">
+  <publshInformation><Publish_Date>12/15/2026</Publish_Date><Record_Count>5</Record_Count></publshInformation>
+  <sdnEntry><uid>1001</uid><firstName>Viktor</firstName><lastName>PETROV</lastName><sdnType>Individual</sdnType>
+    <programList><program>RUSSIA-EO14024</program></programList>
+    <akaList><aka><uid>1</uid><type>a.k.a.</type><category>strong</category><lastName>PETROFF</lastName><firstName>Victor</firstName></aka></akaList>
+    <nationalityList><nationality><uid>2</uid><country>Russia</country><mainEntry>true</mainEntry></nationality></nationalityList>
+    <dateOfBirthList><dateOfBirthItem><uid>3</uid><dateOfBirth>14 Mar 1971</dateOfBirth><mainEntry>true</mainEntry></dateOfBirthItem></dateOfBirthList>
+  </sdnEntry>
+  <sdnEntry><uid>1002</uid><firstName>Mohamed</firstName><lastName>AL-RASHIDI</lastName><sdnType>Individual</sdnType>
+    <programList><program>SDGT</program></programList>
+    <dateOfBirthList><dateOfBirthItem><uid>4</uid><dateOfBirth>1980</dateOfBirth></dateOfBirthItem></dateOfBirthList></sdnEntry>
+  <sdnEntry><uid>1003</uid><lastName>CRIMSON BAY HOLDINGS LIMITED</lastName><sdnType>Entity</sdnType><programList><program>IRAN</program></programList></sdnEntry>
+  <sdnEntry><uid>1004</uid><firstName>Ali</firstName><lastName>MOKHTAR</lastName><sdnType>Individual</sdnType><programList><program>SDGT</program></programList></sdnEntry>
+  <sdnEntry><uid>1005</uid><firstName>Abdulrahman</firstName><lastName>AL-HASHEMI</lastName><sdnType>Individual</sdnType><programList><program>SDGT</program></programList></sdnEntry>
+  <sdnEntry><uid>1006</uid><lastName>NORDIC STAR SHIPPING LLC</lastName><sdnType>Entity</sdnType><programList><program>RUSSIA-EO14024</program></programList></sdnEntry>
+</sdnList>
