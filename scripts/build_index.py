@@ -287,7 +287,13 @@ def parse_uk(data: bytes):
 # ---------------------------------------------------------------- UAE
 
 def find_uae_file_url(page: bytes, base: str):
+    """EOCN publishes the consolidated Local Terrorist List as a PDF behind
+    /API/Upload/DownloadFile?FileID=...; the anchor text is "Local Terrorist List"."""
     doc = html.fromstring(page)
+    for a in doc.iter("a"):
+        href = a.get("href") or ""
+        if "DownloadFile" in href and clean(a.text_content()).lower() == "local terrorist list":
+            return urljoin(base, href)
     links = []
     for a in doc.iter("a"):
         href = a.get("href") or ""
@@ -379,7 +385,86 @@ def read_spreadsheet(data: bytes, name_hint: str):
     return out
 
 
+AR_RE = re.compile(r"[\u0600-\u06FF]")
+MIRROR = str.maketrans("()[]", ")(][")
+
+
+def fix_rtl(s: str) -> str:
+    """pdfplumber returns Arabic in visual (reversed) order. Reverse word order, and the
+    letters of Arabic words; keep numbers and Latin words as they are."""
+    s = clean(s)
+    if not AR_RE.search(s):
+        return s
+    out = []
+    for w in reversed(s.split(" ")):
+        w = w.translate(MIRROR)
+        out.append(w[::-1] if AR_RE.search(w) else w)
+    return " ".join(out)
+
+
+def _rev(s):  # header keyword as it appears in the PDF (reversed)
+    return s[::-1]
+
+
+def parse_uae_pdf(data: bytes):
+    import pdfplumber
+    K_LAT = _rev("بالحروف اللاتينية")
+    K_AR = _rev("العربية")
+    K_FULL = _rev("الاسم الكامل")
+    K_DOB = _rev("تاريخ الميلاد")
+    K_NAT = _rev("الجنسية")
+    K_DELIST = _rev("رفع الإدراج")
+    K_REMOVED = _rev("المرفوعة")
+    PERSON, ENTITY = _rev("شخص"), _rev("كيان")
+    cols, delisted, out, seen = None, False, [], set()
+    with pdfplumber.open(io.BytesIO(data)) as pdf:
+        for page in pdf.pages:
+            for tbl in page.extract_tables():
+                for row in tbl:
+                    cells = [clean((c or "").replace("\n", " ")) for c in row]
+                    joined = " ".join(cells)
+                    if K_REMOVED in joined and len([c for c in cells if c]) <= 2:
+                        delisted = True           # section title: removed names
+                        continue
+                    if K_FULL in joined and (K_LAT in joined or K_AR in joined):
+                        c = {"n": len(cells)}
+                        for i, h in enumerate(cells):
+                            if K_FULL in h and K_LAT in h: c["lat"] = i
+                            elif K_FULL in h and K_AR in h: c["ar"] = i
+                            elif K_DOB in h: c["dob"] = i
+                            elif K_NAT in h and "nat" not in c: c["nat"] = i
+                        delisted = delisted or K_DELIST in joined
+                        cols = c
+                        continue
+                    if len([c for c in cells if c]) <= 2 and not re.fullmatch(r"\d+", cells[-1] if cells else ""):
+                        # new section title (e.g. listed entities) resets the delisted flag
+                        if joined and K_REMOVED not in joined:
+                            delisted = False
+                        continue
+                    if not cols or not cells or not re.fullmatch(r"\d{1,4}", cells[-1]) or delisted:
+                        continue
+                    if len(cells) != cols["n"]:
+                        continue
+                    get = lambda k: cells[cols[k]] if k in cols and cols[k] < len(cells) and cells[cols[k]] != "-" else ""
+                    typ = "E" if any(ENTITY in x for x in cells[-3:]) else "P"
+                    lat, ar = get("lat"), fix_rtl(get("ar"))
+                    if not lat and not ar:
+                        continue
+                    key = (lat.lower(), ar)
+                    if key in seen:
+                        continue
+                    seen.add(key)
+                    program = next((fix_rtl(x) for x in cells if "2017" in x or "20" in x and _rev("قرار") in x), "")
+                    en = entry(f"UAE-{typ}-{cells[-1]}", typ, [lat, ar], [get("dob")], [fix_rtl(get("nat"))],
+                               ["UAE Local Terrorist List"], extra=program)
+                    if en:
+                        out.append(en)
+    return out
+
+
 def parse_uae(data: bytes):
+    if data[:4] == b"%PDF":
+        return parse_uae_pdf(data), ""
     return read_spreadsheet(data, "uae"), ""
 
 

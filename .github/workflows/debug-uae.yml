@@ -1,27 +1,16 @@
 name: debug-uae
 on:
   push:
-    paths: [".github/workflows/debug-uae.yml"]
+    paths: [".github/workflows/debug-uae.yml", "scripts/**"]
 jobs:
   d:
     runs-on: ubuntu-latest
     steps:
-      - run: pip install requests pdfplumber
-      - shell: python
-        run: |
-          import requests, io, pdfplumber
-          UA={"User-Agent":"Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/124"}
-          b=requests.get("https://www.uaeiec.gov.ae/API/Upload/DownloadFile?FileID=b60dd6ac-8ac3-4d0b-806a-377a571130e7",headers=UA,timeout=120).content
-          pdf=pdfplumber.open(io.BytesIO(b))
-          print("PAGES",len(pdf.pages))
-          for i in [0,1,len(pdf.pages)-1]:
-              p=pdf.pages[i]
-              print("== PAGE",i,"text:")
-              for line in (p.extract_text() or "").splitlines()[:25]: print("  T",line[:200])
-              for t in p.extract_tables()[:2]:
-                  print("  TABLE rows",len(t))
-                  for row in t[:6]: print("   R",[ (c or "").replace("\n"," / ")[:45] for c in row])
-          tot=0
-          for p in pdf.pages:
-              for t in p.extract_tables(): tot+=len(t)
-          print("TOTAL table rows",tot)
+      - uses: actions/checkout@v4
+      - run: pip install requests lxml openpyxl xlrd pdfplumber
+      - run: |
+          python scripts/build_index.py --only uae --out /tmp/out
+          python -c "
+          import json,collections; d=json.load(open('/tmp/out/uae.json'))
+          print('COUNT',len(d),collections.Counter(x['t'] for x in d))
+          for x in d[:3]+d[-6:]: print('S',json.dumps(x,ensure_ascii=False)[:300])"
