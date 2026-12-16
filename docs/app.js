@@ -6,7 +6,7 @@
   const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const HKEY = "cc_history_v1", UKEY = "cc_user";
 
-  let META = null, INDEX = null, PEPIDX = null, current = null;
+  let META = null, INDEX = null, PEPIDX = null, PEP_LOADING = null, current = null;
   const isPep = (k) => k === "pep" || (META && META.sources[k] && META.sources[k].kind === "pep");
   const PEP_TXT = {
     hit: { big: "PEP match", sub: "The name matches a politically exposed person. Apply enhanced due diligence (source of wealth, senior approval) or escalate." },
@@ -40,18 +40,28 @@
     const bust = "?v=" + Math.floor(Date.now() / 3600e3);
     META = await (await fetch("data/meta.json" + bust)).json();
     const recs = [], peps = [];
-    await Promise.all(Object.keys(META.sources).map(async (k) => {
+    let pepReady;
+    PEP_LOADING = new Promise((r) => (pepReady = r));
+    // Sanctions first (small), PEP afterwards in the background (large).
+    const keys = Object.keys(META.sources);
+    const loadKey = async (k) => {
       try {
         const rows = await (await fetch(`data/${k}.json${bust}`)).json();
         for (const r of rows) { r.src = k; (isPep(k) ? peps : recs).push(r); }
       } catch (e) { META.sources[k].status = "missing"; }
-    }));
+    };
+    await Promise.all(keys.filter((k) => !isPep(k)).map(loadKey));
     INDEX = M.buildIndex(recs);
-    PEPIDX = M.buildIndex(peps);
+    PEPIDX = M.buildIndex([]);
+    Promise.all(keys.filter(isPep).map(loadKey)).then(() => {
+      PEPIDX = M.buildIndex(peps);
+      $("#lists-line").innerHTML = $("#lists-line").innerHTML.replace(/[\d,]+ PEPs|PEPs loading…/, peps.length.toLocaleString() + " PEPs");
+      pepReady();
+    });
     const btn = $("#btn-check");
     btn.disabled = false; btn.textContent = "Check";
     const ok = Object.values(META.sources).filter((s) => s.status === "ok").length;
-    $("#lists-line").innerHTML = `${recs.length.toLocaleString()} sanctioned records · ${peps.length.toLocaleString()} PEPs · ${ok}/${Object.keys(META.sources).length} lists current · updated ${esc((META.built_at || "").slice(0, 10))} · <a href="#" data-go="sources">details</a>`;
+    $("#lists-line").innerHTML = `${recs.length.toLocaleString()} sanctioned records · PEPs loading… · ${ok}/${Object.keys(META.sources).length} lists current · updated ${esc((META.built_at || "").slice(0, 10))} · <a href="#" data-go="sources">details</a>`;
   }
 
   // ------------------------------------------------------------ search
@@ -67,7 +77,8 @@
     localStorage.setItem(UKEY, input.user);
     show("scan");
     $("#scan-text").textContent = `Checking "${input.name}" against ${Object.keys(META.sources).length} lists…`;
-    setTimeout(() => {
+    if (input.type === "P") $("#scan-text").textContent += " (PEP list)";
+    Promise.resolve(input.type === "P" ? PEP_LOADING : null).then(() => setTimeout(() => {
       const t0 = performance.now();
       const opts = { type: input.type, dob: input.type === "P" ? input.dob : "", limit: 8 };
       const res = M.search(INDEX, input.name, opts);
@@ -83,7 +94,7 @@
       };
       renderResult();
       show("result");
-    }, 50);
+    }, 50));
   });
   document.querySelectorAll("input[name=type]").forEach((r) => r.addEventListener("change", () => {
     document.querySelector(".dobonly").style.display = $("#f-search").type.value === "P" ? "" : "none";
