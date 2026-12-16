@@ -6,23 +6,22 @@ jobs:
   d:
     runs-on: ubuntu-latest
     steps:
-      - run: pip install requests lxml openpyxl xlrd
+      - run: pip install requests pdfplumber
       - shell: python
         run: |
-          import requests, io
+          import requests, io, pdfplumber
           UA={"User-Agent":"Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/124"}
-          for fid in ["b60dd6ac-8ac3-4d0b-806a-377a571130e7","c2b2f915-da02-4dac-bb9d-0144bd35a07d","2017e120-bb9f-4e17-ae49-f13984c70a1f"]:
-              r=requests.get("https://www.uaeiec.gov.ae/API/Upload/DownloadFile?FileID="+fid,headers=UA,timeout=120)
-              print("FILE",fid,r.status_code,r.headers.get("content-type"),r.headers.get("content-disposition"),len(r.content),r.content[:8])
-              b=r.content
-              if b[:4]==b"PK\x03\x04":
-                  import openpyxl
-                  try:
-                      wb=openpyxl.load_workbook(io.BytesIO(b),read_only=True,data_only=True)
-                      for ws in wb.worksheets:
-                          rows=list(ws.iter_rows(values_only=True))
-                          print("  SHEET",ws.title,len(rows))
-                          for row in rows[:6]: print("   ROW",[str(c)[:35] for c in row][:16])
-                          print("   LAST",[str(c)[:35] for c in rows[-1]][:16])
-                  except Exception as e: print("  not xlsx",e)
-              elif b[:4]==b"%PDF": print("  PDF")
+          b=requests.get("https://www.uaeiec.gov.ae/API/Upload/DownloadFile?FileID=b60dd6ac-8ac3-4d0b-806a-377a571130e7",headers=UA,timeout=120).content
+          pdf=pdfplumber.open(io.BytesIO(b))
+          print("PAGES",len(pdf.pages))
+          for i in [0,1,len(pdf.pages)-1]:
+              p=pdf.pages[i]
+              print("== PAGE",i,"text:")
+              for line in (p.extract_text() or "").splitlines()[:25]: print("  T",line[:200])
+              for t in p.extract_tables()[:2]:
+                  print("  TABLE rows",len(t))
+                  for row in t[:6]: print("   R",[ (c or "").replace("\n"," / ")[:45] for c in row])
+          tot=0
+          for p in pdf.pages:
+              for t in p.extract_tables(): tot+=len(t)
+          print("TOTAL table rows",tot)
