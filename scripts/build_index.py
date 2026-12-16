@@ -389,8 +389,8 @@ AR_RE = re.compile(r"[\u0600-\u06FF]")
 MIRROR = str.maketrans("()[]", ")(][")
 
 
-LAM_ALEF = {"\uFEFB": "ال", "\uFEFC": "ال", "\uFEF7": "أل", "\uFEF8": "أل",
-            "\uFEF9": "إل", "\uFEFA": "إل", "\uFEF5": "آل", "\uFEF6": "آل"}
+LAM_ALEF = {"\uFEFB": "لا", "\uFEFC": "لا", "\uFEF7": "لأ", "\uFEF8": "لأ",
+            "\uFEF9": "لإ", "\uFEFA": "لإ", "\uFEF5": "لآ", "\uFEF6": "لآ"}
 
 
 def vis_norm(s: str) -> str:
@@ -476,12 +476,6 @@ def parse_uae_pdf(data: bytes):
                                ["UAE Local Terrorist List"], extra=program)
                     if en:
                         out.append(en)
-    if not out:
-        with pdfplumber.open(io.BytesIO(data)) as pdf:
-            t = pdf.pages[0].extract_tables()
-            for row in (t[0][:3] if t else []):
-                print("  DEBUG row:", [hkey(c or "")[:30] for c in row])
-            print("  DEBUG keys:", K_FULL, K_LAT, K_AR)
     return out
 
 
