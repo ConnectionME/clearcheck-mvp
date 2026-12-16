@@ -44,3 +44,5 @@ dl.kv { display: grid; grid-template-columns: 160px 1fr; gap: 4px 12px; } dl.kv 
   main { margin: 0; max-width: none; } .view:not(#v-report) { display: none !important; }
   .report { border: 0; padding: 0; } .verdict { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
+.verdict.pep { background: #5b3fa8; } .cands li.pep { border-left-color: #5b3fa8; }
+@media print { .verdict.pep { -webkit-print-color-adjust: exact; print-color-adjust: exact; } }

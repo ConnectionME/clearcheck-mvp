@@ -21,7 +21,7 @@
   <!-- 1. Home / search -->
   <section id="v-home" class="view">
     <h1>Screen a name</h1>
-    <p class="muted">OFAC · UN · EU · UK · UAE Local Terrorist List. The name is checked in your browser and is not sent anywhere.</p>
+    <p class="muted">Sanctions: OFAC · UN · EU · UK · UAE Local Terrorist List. Plus PEP check for individuals. The name is checked in your browser and is not sent anywhere.</p>
     <form id="f-search" autocomplete="off">
       <div class="seg" role="radiogroup">
         <label><input type="radio" name="type" value="P" checked> Individual</label>
@@ -54,6 +54,7 @@
   <!-- 3. Result -->
   <section id="v-result" class="view hidden">
     <div id="verdict" class="verdict"></div>
+    <div id="pep-box" class="hidden" style="margin-top:12px"></div>
     <h2 id="cand-title">Closest records</h2>
     <ol id="cands" class="cands"></ol>
     <div id="decision-box" class="card">
@@ -100,7 +101,7 @@
     <p class="muted small">Lists are downloaded from the official publishers every day. A list marked "stale" failed to update; the previous version is used.</p>
   </section>
 </main>
-<footer class="no-print muted small">Pre-screening aid. Not legal advice. A green result means no close match was found in the lists above on the dates shown; it does not cover PEPs or adverse media.</footer>
+<footer class="no-print muted small">Pre-screening aid. Not legal advice. A green result means no close match was found in the lists above on the dates shown; PEP data covers public office holders listed in Wikidata; adverse media is not covered.</footer>
 <script src="matcher.js"></script>
 <script src="app.js"></script>
 </body>

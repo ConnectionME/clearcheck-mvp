@@ -6,7 +6,12 @@
   const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const HKEY = "cc_history_v1", UKEY = "cc_user";
 
-  let META = null, INDEX = null, current = null;
+  let META = null, INDEX = null, PEPIDX = null, current = null;
+  const isPep = (k) => k === "pep" || (META && META.sources[k] && META.sources[k].kind === "pep");
+  const PEP_TXT = {
+    hit: { big: "PEP match", sub: "The name matches a politically exposed person. Apply enhanced due diligence (source of wealth, senior approval) or escalate." },
+    possible: { big: "Possible PEP", sub: "A similar name belongs to a politically exposed person. Compare DOB and nationality." },
+  };
 
   const VERDICT = {
     green: { big: "No match found", sub: "No close match in the screened lists. You can proceed." },
@@ -34,18 +39,19 @@
   async function load() {
     const bust = "?v=" + Math.floor(Date.now() / 3600e3);
     META = await (await fetch("data/meta.json" + bust)).json();
-    const recs = [];
+    const recs = [], peps = [];
     await Promise.all(Object.keys(META.sources).map(async (k) => {
       try {
         const rows = await (await fetch(`data/${k}.json${bust}`)).json();
-        for (const r of rows) { r.src = k; recs.push(r); }
+        for (const r of rows) { r.src = k; (isPep(k) ? peps : recs).push(r); }
       } catch (e) { META.sources[k].status = "missing"; }
     }));
     INDEX = M.buildIndex(recs);
+    PEPIDX = M.buildIndex(peps);
     const btn = $("#btn-check");
     btn.disabled = false; btn.textContent = "Check";
     const ok = Object.values(META.sources).filter((s) => s.status === "ok").length;
-    $("#lists-line").innerHTML = `${recs.length.toLocaleString()} listed records · ${ok}/${Object.keys(META.sources).length} lists current · updated ${esc((META.built_at || "").slice(0, 10))} · <a href="#" data-go="sources">details</a>`;
+    $("#lists-line").innerHTML = `${recs.length.toLocaleString()} sanctioned records · ${peps.length.toLocaleString()} PEPs · ${ok}/${Object.keys(META.sources).length} lists current · updated ${esc((META.built_at || "").slice(0, 10))} · <a href="#" data-go="sources">details</a>`;
   }
 
   // ------------------------------------------------------------ search
@@ -63,10 +69,15 @@
     $("#scan-text").textContent = `Checking "${input.name}" against ${Object.keys(META.sources).length} lists…`;
     setTimeout(() => {
       const t0 = performance.now();
-      const res = M.search(INDEX, input.name, { type: input.type, dob: input.type === "P" ? input.dob : "", limit: 8 });
+      const opts = { type: input.type, dob: input.type === "P" ? input.dob : "", limit: 8 };
+      const res = M.search(INDEX, input.name, opts);
+      const pres = input.type === "P" ? M.search(PEPIDX, input.name, { ...opts, limit: 5 }) : { results: [] };
+      const pep = pres.results.filter((x) => x.score >= M.THRESHOLDS.yellow);
+      const pepLevel = !pep.length ? "" : pep[0].score >= M.THRESHOLDS.red ? "hit" : "possible";
       current = {
         id: reportId(), at: new Date().toISOString(), input, verdict: res.verdict,
         results: res.results.map((x) => ({ score: x.score, matchedName: x.matchedName, dobNote: x.dobNote, record: x.record })),
+        pep: pep.map((x) => ({ score: x.score, matchedName: x.matchedName, dobNote: x.dobNote, record: x.record })), pepLevel,
         ms: Math.round(performance.now() - t0), decision: null, rationale: "",
         lists: snapshotLists(),
       };
@@ -90,13 +101,14 @@
   // ------------------------------------------------------------ result
   function srcLabel(k) { return (META.sources[k] && META.sources[k].label) || k; }
 
-  function candHtml(x, i) {
-    const r = x.record, v = M.verdictFor(x.score);
-    return `<li class="${v}" data-i="${i}"><span class="score">${Math.round(x.score * 100)}</span>
+  function candHtml(x, i, pep) {
+    const r = x.record, v = pep ? "pep" : M.verdictFor(x.score);
+    return `<li class="${v}" data-${pep ? "p" : "i"}="${i}"><span class="score">${Math.round(x.score * 100)}</span>
       <b>${esc(r.n[0])}</b>${r.o ? ` <span dir="auto">· ${esc(r.o[0])}</span>` : ""}<br>
       <span class="tag">${esc(srcLabel(r.src))}</span><span class="tag">${TYPE[r.t] || r.t}</span>
       ${r.d ? `<span class="tag">DOB ${esc(r.d.slice(0, 2).join(", "))}</span>` : ""}
       ${r.c ? `<span class="tag">${esc(r.c.slice(0, 2).join(", "))}</span>` : ""}
+      ${pep && r.p ? `<br><span class="small">${esc(r.p.slice(0, 2).join("; "))}</span>` : ""}
       ${x.matchedName !== r.n[0] ? `<br><span class="muted small">Matched name: <span dir="auto">${esc(x.matchedName)}</span></span>` : ""}
       ${x.dobNote ? `<br><span class="muted small">${esc(x.dobNote)}</span>` : ""}</li>`;
   }
@@ -107,16 +119,22 @@
     $("#verdict").innerHTML = `<div class="big">${v.big}</div><div class="sub">${v.sub}</div>
       <div class="sub small">"${esc(c.input.name)}" · ${c.lists.length} lists · ${c.ms} ms</div>`;
     $("#cand-title").textContent = c.results.length ? "Closest records (score 0–100)" : "No records scored above 70";
-    $("#cands").innerHTML = c.results.map(candHtml).join("");
+    $("#cands").innerHTML = c.results.map((x, i) => candHtml(x, i, false)).join("");
+    const pv = c.pepLevel && PEP_TXT[c.pepLevel];
+    $("#pep-box").classList.toggle("hidden", !pv);
+    if (pv) {
+      $("#pep-box").innerHTML = `<div class="verdict pep"><div class="big">${pv.big}</div><div class="sub">${pv.sub}</div></div>
+        <ol class="cands">${c.pep.map((x, i) => candHtml(x, i, true)).join("")}</ol>`;
+    }
     $("#rationale").value = "";
     $("#dec-err").textContent = "";
     document.querySelectorAll(".dec").forEach((b) => b.classList.remove("sel"));
   }
 
-  $("#cands").addEventListener("click", (e) => {
-    const li = e.target.closest("li[data-i]");
+  document.addEventListener("click", (e) => {
+    const li = e.target.closest("#cands li[data-i], #pep-box li[data-p]");
     if (!li) return;
-    renderDetail(current.results[+li.dataset.i]);
+    renderDetail(li.dataset.p !== undefined ? current.pep[+li.dataset.p] : current.results[+li.dataset.i]);
     show("detail");
   });
 
@@ -130,7 +148,7 @@
         <dt>List</dt><dd>${esc(srcLabel(r.src))}</dd>
         <dt>List reference</dt><dd>${esc(r.i)}</dd>
         <dt>Type</dt><dd>${TYPE[r.t] || esc(r.t)}</dd>
-        <dt>Programme / regime</dt><dd>${esc((r.p || []).join("; ")) || "—"}</dd>
+        <dt>${isPep(r.src) ? "Public position" : "Programme / regime"}</dt><dd>${esc((r.p || []).join("; ")) || "—"}</dd>
         <dt>Listed on</dt><dd>${esc(r.l || "—")}</dd>
         <dt>Date of birth</dt><dd>${esc((r.d || []).join("; ")) || "—"}</dd>
         <dt>Nationality</dt><dd>${esc((r.c || []).join("; ")) || "—"}</dd>
@@ -142,8 +160,10 @@
   // ------------------------------------------------------------ decision
   document.querySelectorAll(".dec").forEach((b) => b.addEventListener("click", () => {
     const d = b.dataset.dec, rat = $("#rationale").value.trim();
-    if (d === "Proceed" && current.verdict !== "green" && rat.length < 10) {
-      $("#dec-err").textContent = "Explain why this is a false positive (at least 10 characters) before proceeding.";
+    if (d === "Proceed" && (current.verdict !== "green" || current.pepLevel) && rat.length < 10) {
+      $("#dec-err").textContent = current.verdict !== "green"
+        ? "Explain why this is a false positive (at least 10 characters) before proceeding."
+        : "PEP: record the enhanced due diligence done (at least 10 characters) before proceeding.";
       return;
     }
     current.decision = d;
@@ -181,6 +201,12 @@
         <td>${esc(srcLabel(x.record.src))}<br><span class="muted small">${esc(x.record.i)}</span></td>
         <td>${esc((x.record.d || []).slice(0, 2).join(", ") || "—")} · ${esc((x.record.c || []).slice(0, 2).join(", ") || "—")}</td></tr>`).join("")}
         </tbody></table>` : `<p>No listed record scored 70 or above.</p>`}
+      <h2>PEP screening</h2>
+      ${c.pep && c.pep.length ? `<p><b>${PEP_TXT[c.pepLevel].big}</b> — ${PEP_TXT[c.pepLevel].sub}</p>
+        <table class="tbl"><thead><tr><th>Score</th><th>Name</th><th>Position</th><th>DOB · Nationality</th></tr></thead><tbody>
+        ${c.pep.map((x) => `<tr><td>${Math.round(x.score * 100)}</td><td dir="auto">${esc(x.record.n[0])}<br><span class="muted small">Wikidata ${esc(x.record.i)}</span></td>
+        <td>${esc((x.record.p || []).join("; "))}</td><td>${esc((x.record.d || []).slice(0, 2).join(", ") || "—")} · ${esc((x.record.c || []).slice(0, 2).join(", ") || "—")}</td></tr>`).join("")}
+        </tbody></table>` : c.input.type === "P" ? "<p>No PEP match scored 78 or above.</p>" : "<p>Not applicable (company).</p>"}
       <h2>Decision</h2>
       <dl class="kv">
         <dt>Decision</dt><dd><b>${esc(c.decision || "—")}</b></dd>
@@ -192,7 +218,7 @@
         ${c.lists.map((s) => `<tr><td>${esc(s.label)}</td><td>${esc(s.published || "—")}</td><td>${esc(s.fetched || "—")}</td><td>${s.count.toLocaleString()}</td><td>${esc(s.status)}</td></tr>`).join("")}
       </tbody></table>
       <h2>Method and limitations</h2>
-      <p class="small">Names are transliterated (Arabic, Cyrillic → Latin), legal forms and particles (LLC, FZE, Al-, bin) are ignored, and tokens are compared in any order using spelling and phonetic similarity. Score ≥ 90: likely match; 78–89: possible match; below 78: no match. Date of birth, if given, adjusts the score. Screening covers the official lists above as published on the dates shown. It does not cover politically exposed persons, adverse media, beneficial owners not entered separately, or lists not shown above. This report supports, and does not replace, the firm's own risk assessment.</p>`;
+      <p class="small">Names are transliterated (Arabic, Cyrillic → Latin), legal forms and particles (LLC, FZE, Al-, bin) are ignored, and tokens are compared in any order using spelling and phonetic similarity. Score ≥ 90: likely match; 78–89: possible match; below 78: no match. Date of birth, if given, adjusts the score. Screening covers the official lists above as published on the dates shown. PEP data comes from Wikidata (heads of state and government, ministers, members of parliament, ambassadors, judges, central bank governors, GCC royal families; in office since 2010) and does not cover family members or close associates unless listed there. Screening does not cover adverse media, beneficial owners not entered separately, or lists not shown above. This report supports, and does not replace, the firm's own risk assessment.</p>`;
   }
 
   // ------------------------------------------------------------ history
@@ -205,7 +231,7 @@
   function renderHistory() {
     const h = getHistory();
     $("#hist").innerHTML = h.length ? h.map((c, i) => `<tr><td>${esc(c.at.slice(0, 10))}</td><td dir="auto">${esc(c.input.name)}</td>
-      <td><span class="dot ${c.verdict}"></span>${VERDICT[c.verdict].big}</td><td>${esc(c.decision || "—")}</td><td>${esc(c.input.user || "")}</td>
+      <td><span class="dot ${c.verdict}"></span>${VERDICT[c.verdict].big}${c.pepLevel ? ` · <b>${PEP_TXT[c.pepLevel].big}</b>` : ""}</td><td>${esc(c.decision || "—")}</td><td>${esc(c.input.user || "")}</td>
       <td><a href="#" data-h="${i}">Report</a></td></tr>`).join("") : `<tr><td colspan="6" class="muted">No checks yet.</td></tr>`;
   }
   $("#hist").addEventListener("click", (e) => {
@@ -217,11 +243,11 @@
     show("report");
   });
   $("#btn-export").addEventListener("click", () => {
-    const rows = [["report_id", "screened_at", "name", "type", "dob", "country", "client_ref", "user", "result", "top_score", "top_match", "top_list", "decision", "rationale"]];
+    const rows = [["report_id", "screened_at", "name", "type", "dob", "country", "client_ref", "user", "result", "top_score", "top_match", "top_list", "pep", "decision", "rationale"]];
     for (const c of getHistory()) {
       const t = c.results[0];
       rows.push([c.id, c.at, c.input.name, c.input.type, c.input.dob, c.input.country, c.input.ref, c.input.user, c.verdict,
-        t ? Math.round(t.score * 100) : "", t ? t.record.n[0] : "", t ? srcLabel(t.record.src) : "", c.decision || "", c.rationale || ""]);
+        t ? Math.round(t.score * 100) : "", t ? t.record.n[0] : "", t ? srcLabel(t.record.src) : "", c.pepLevel || "", c.decision || "", c.rationale || ""]);
     }
     const csv = rows.map((r) => r.map((x) => `"${String(x == null ? "" : x).replace(/"/g, '""')}"`).join(",")).join("\r\n");
     const a = document.createElement("a");

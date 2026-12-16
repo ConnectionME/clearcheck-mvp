@@ -49,14 +49,22 @@ def q_positions(cls: str) -> str:
 
 
 def q_holders(positions: list[str]) -> str:
+    """Light query: who held these positions after CUTOFF (no labels)."""
     vals = " ".join(f"wd:{p}" for p in positions)
-    return f"""SELECT ?p ?en ?ar ?ru ?dob ?ctyl ?posl WHERE {{
+    return f"""SELECT ?p ?posl WHERE {{
   VALUES ?pos {{ {vals} }}
   ?p p:P39 ?st . ?st ps:P39 ?pos .
-  ?p wdt:P31 wd:Q5 .
   OPTIONAL {{ ?st pq:P582 ?end }}
   FILTER(!BOUND(?end) || ?end >= "{CUTOFF}"^^xsd:dateTime)
   OPTIONAL {{ ?pos rdfs:label ?posl FILTER(LANG(?posl)="en") }}
+}}"""
+
+
+def q_details(qids: list[str]) -> str:
+    vals = " ".join(f"wd:{q}" for q in qids)
+    return f"""SELECT ?p ?en ?ar ?ru ?dob ?ctyl WHERE {{
+  VALUES ?p {{ {vals} }}
+  ?p wdt:P31 wd:Q5 .
 {PERSON_FIELDS}
 }}"""
 
@@ -85,7 +93,7 @@ def sparql(query: str):
         except Exception as ex:
             print("   retry:", type(ex).__name__, str(ex)[:150])
             time.sleep(15 * (attempt + 1))
-    raise RuntimeError("WDQS query failed")
+    return None
 
 
 def v(b, k):
@@ -104,20 +112,38 @@ def main():
                 if v(b, k): e["o"].add(v(b, k))
             if v(b, "dob"): e["d"].add(v(b, "dob")[:10])
             if v(b, "ctyl"): e["c"].add(v(b, "ctyl"))
-            e["p"].add(f"{role}: {v(b, 'posl')}" if v(b, "posl") and v(b, "posl") != role else role)
+            e["p"].add(role)
 
+    roles: dict[str, set] = {}
+    failed = 0
     for cls, role in CLASSES.items():
-        pos = [v(b, "pos").rsplit("/", 1)[-1] for b in sparql(q_positions(cls))]
+        rows = sparql(q_positions(cls)) or []
+        pos = [v(b, "pos").rsplit("/", 1)[-1] for b in rows]
         pos = [p for p in pos if p.startswith("Q")]
-        print(f"[{role}] {len(pos)} positions")
-        n0 = len(people)
-        for i in range(0, len(pos), 400):
-            add(sparql(q_holders(pos[i:i + 400])), role)
-            time.sleep(1)
-        print(f"   +{len(people) - n0} people")
+        print(f"[{role}] {len(pos)} positions", flush=True)
+        for i in range(0, len(pos), 60):
+            res = sparql(q_holders(pos[i:i + 60]))
+            if res is None:
+                failed += 1
+                continue
+            for b in res:
+                qid = v(b, "p").rsplit("/", 1)[-1]
+                pl = v(b, "posl")
+                roles.setdefault(qid, set()).add(f"{role}: {pl}" if pl and pl.lower() != role.lower() else role)
+        print(f"   holders so far: {len(roles)}", flush=True)
+    qids = list(roles)
+    for i in range(0, len(qids), 300):
+        res = sparql(q_details(qids[i:i + 300]))
+        if res is None:
+            failed += 1
+            continue
+        for b in res:
+            qid = v(b, "p").rsplit("/", 1)[-1]
+            for r in roles.get(qid, ()):
+                add([b], r)
     n0 = len(people)
-    add(sparql(q_royals()), "Royal family member (GCC)")
-    print(f"[GCC royals] +{len(people) - n0} people")
+    add(sparql(q_royals()) or [], "Royal family member (GCC)")
+    print(f"[GCC royals] +{len(people) - n0} people; failed batches: {failed}")
 
     out = []
     for e in people.values():
