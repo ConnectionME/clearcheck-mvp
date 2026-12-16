@@ -36,8 +36,11 @@
 
   const THRESHOLDS = { red: 0.9, yellow: 0.78, show: 0.7 };
 
+  // Arabic / Russian legal-form words, removed before transliteration.
+  const AR_LEGAL = /(^|\s)(شركة|مؤسسة|مجموعة|ش\.?م\.?م|ذ\.?م\.?م|ش\.?ذ\.?م\.?م|م\.?د\.?م\.?س)(?=\s|$)/g;
+
   function translit(s) {
-    s = String(s || "").normalize("NFKC");
+    s = String(s || "").normalize("NFKC").replace(AR_LEGAL, " ");
     // Arabic definite article at the start of a word: "الراشدي" -> "al rashdy" (article split off).
     s = s.replace(/(^|\s)ال(?=[؀-ۿ]{2,})/g, "$1al ");
     s = s.replace(/[ً-ٰٟ]/g, ""); // Arabic diacritics (harakat)
@@ -53,11 +56,12 @@
 
   function skeleton(tok) {
     let s = tok
-      .replace(/sch|shch/g, "s").replace(/kh/g, "h").replace(/gh/g, "g").replace(/sh/g, "s")
+      .replace(/dzh|dj/g, "j").replace(/sch|shch/g, "s").replace(/kh/g, "h").replace(/gh/g, "g").replace(/sh/g, "s")
       .replace(/ch/g, "c").replace(/th/g, "t").replace(/dh/g, "d").replace(/zh/g, "z").replace(/ph/g, "f")
-      .replace(/ts|tz/g, "c").replace(/dj|dzh/g, "j").replace(/ck/g, "k")
+      .replace(/ts|tz/g, "c").replace(/ck/g, "k")
       .replace(/q|c(?=[aou]|$)/g, "k").replace(/x/g, "ks").replace(/v/g, "f").replace(/j/g, "j")
       .replace(/ee|ou|oo/g, "u");
+    skeleton.head = s[0] || "";
     s = s.replace(/[aeiouyw'`h]/g, (m, i) => (m === "h" && i === 0 ? "h" : ""));
     s = s.replace(/(.)\1+/g, "$1");
     return s;
@@ -67,7 +71,7 @@
     const raw = translit(name).replace(/[^a-z0-9\s-]/g, " ").replace(/-/g, " ").split(/\s+/).filter(Boolean);
     const toks = raw.filter((t) => !LEGAL.has(t) && !PARTICLES.has(t));
     const use = toks.length ? toks : raw;
-    return use.map((t) => ({ t, s: skeleton(t) }));
+    return use.map((t) => { const s = skeleton(t); return { t, s, h: skeleton.head }; });
   }
 
   function prep(name) {
@@ -105,7 +109,7 @@
   function tokenSim(x, y) {
     let s = jaroWinkler(x.t, y.t);
     if (s < 0.75 && x.t.length <= 2) return s; // initials / very short tokens
-    if (x.s && x.s === y.s) s = Math.max(s, x.s.length >= 3 ? 0.95 : 0.88);
+    if (x.s && x.s === y.s) s = Math.max(s, x.s.length >= 3 ? 0.95 : x.h === y.h ? 0.88 : 0.84);
     else if (x.s.length >= 3 && y.s.length >= 3) s = Math.max(s, jaroWinkler(x.s, y.s) * 0.9);
     return s;
   }
@@ -142,6 +146,13 @@
     // never lower than "possible match".
     // "Ramzan Kadyrov" vs "Ramzan Akhmatovich Kadyrov": patronymic / middle names missing in the query.
     if (q.length >= 2 && queryCov >= 0.95 && candCov >= 0.5) s = Math.max(s, 0.85 + 0.07 * candCov);
+    // Long Arab names ("Hajjaj bin Fahd Hajjaj Muhammad Al-Ajmi") checked as first + last name only:
+    // every query token is found and both the first and the last listed names match -> possible match.
+    else if (q.length >= 2 && queryCov >= 0.9 && c.length >= 3) {
+      const first = Math.max(...q.map((x) => tokenSim(x, c[0])));
+      const last = Math.max(...q.map((x) => tokenSim(x, c[c.length - 1])));
+      if (first >= 0.85 && last >= 0.85) s = Math.max(s, THRESHOLDS.yellow + 0.04);
+    }
     // Glued vs split spellings: "Abdulrahman" vs "Abdul Rahman".
     if (q.length !== c.length) {
       const jj = Math.max(jaroWinkler(Q.joined, C.joined), jaroWinkler(Q.sorted, C.sorted));
