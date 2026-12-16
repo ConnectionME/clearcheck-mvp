@@ -507,10 +507,17 @@ def normalize_date(s: str) -> str:
 # ---------------------------------------------------------------- fetch
 
 def fetch(url: str) -> bytes:
+    import time
     import requests
-    r = requests.get(url, headers={"User-Agent": UA, "Accept": "*/*"}, timeout=180)
-    r.raise_for_status()
-    return r.content
+    for attempt in range(4):
+        try:
+            r = requests.get(url, headers={"User-Agent": UA, "Accept": "*/*"}, timeout=180)
+            r.raise_for_status()
+            return r.content
+        except Exception:
+            if attempt == 3:
+                raise
+            time.sleep(20 * (attempt + 1))
 
 
 def fetch_source(key: str):
