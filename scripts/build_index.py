@@ -389,10 +389,26 @@ AR_RE = re.compile(r"[\u0600-\u06FF]")
 MIRROR = str.maketrans("()[]", ")(][")
 
 
+LAM_ALEF = {"\uFEFB": "ال", "\uFEFC": "ال", "\uFEF7": "أل", "\uFEF8": "أل",
+            "\uFEF9": "إل", "\uFEFA": "إل", "\uFEF5": "آل", "\uFEF6": "آل"}
+
+
+def vis_norm(s: str) -> str:
+    """Normalise visual-order PDF Arabic: lam-alef ligatures to (reversed) letters, presentation forms to base."""
+    import unicodedata
+    s = "".join(LAM_ALEF.get(ch, ch) for ch in (s or ""))
+    return unicodedata.normalize("NFKC", s)
+
+
+def hkey(s: str) -> str:
+    """Matching key for headers: no alef/lam/spaces, so ligature order never matters."""
+    return re.sub(r"[\sاأإآلٱ()]", "", vis_norm(s))
+
+
 def fix_rtl(s: str) -> str:
     """pdfplumber returns Arabic in visual (reversed) order. Reverse word order, and the
     letters of Arabic words; keep numbers and Latin words as they are."""
-    s = clean(s)
+    s = clean(vis_norm(s))
     if not AR_RE.search(s):
         return s
     out = []
@@ -402,8 +418,8 @@ def fix_rtl(s: str) -> str:
     return " ".join(out)
 
 
-def _rev(s):  # header keyword as it appears in the PDF (reversed)
-    return s[::-1]
+def _rev(s):  # header keyword as it appears in the PDF (reversed), as a matching key
+    return hkey(s[::-1])
 
 
 def parse_uae_pdf(data: bytes):
@@ -421,14 +437,15 @@ def parse_uae_pdf(data: bytes):
         for page in pdf.pages:
             for tbl in page.extract_tables():
                 for row in tbl:
-                    cells = [clean((c or "").replace("\n", " ")) for c in row]
-                    joined = " ".join(cells)
+                    cells = [clean(vis_norm(c or "").replace("\n", " ")) for c in row]
+                    keys = [hkey(c) for c in cells]
+                    joined = " ".join(keys)
                     if K_REMOVED in joined and len([c for c in cells if c]) <= 2:
                         delisted = True           # section title: removed names
                         continue
                     if K_FULL in joined and (K_LAT in joined or K_AR in joined):
                         c = {"n": len(cells)}
-                        for i, h in enumerate(cells):
+                        for i, h in enumerate(keys):
                             if K_FULL in h and K_LAT in h: c["lat"] = i
                             elif K_FULL in h and K_AR in h: c["ar"] = i
                             elif K_DOB in h: c["dob"] = i
@@ -446,7 +463,7 @@ def parse_uae_pdf(data: bytes):
                     if len(cells) != cols["n"]:
                         continue
                     get = lambda k: cells[cols[k]] if k in cols and cols[k] < len(cells) and cells[cols[k]] != "-" else ""
-                    typ = "E" if any(ENTITY in x for x in cells[-3:]) else "P"
+                    typ = "E" if any(ENTITY in x for x in keys[-3:]) else "P"
                     lat, ar = get("lat"), fix_rtl(get("ar"))
                     if not lat and not ar:
                         continue
@@ -454,11 +471,17 @@ def parse_uae_pdf(data: bytes):
                     if key in seen:
                         continue
                     seen.add(key)
-                    program = next((fix_rtl(x) for x in cells if "2017" in x or "20" in x and _rev("قرار") in x), "")
+                    program = next((fix_rtl(x) for x, k in zip(cells, keys) if re.search(r"20\d\d", x) and _rev("قرار") in k), "")
                     en = entry(f"UAE-{typ}-{cells[-1]}", typ, [lat, ar], [get("dob")], [fix_rtl(get("nat"))],
                                ["UAE Local Terrorist List"], extra=program)
                     if en:
                         out.append(en)
+    if not out:
+        with pdfplumber.open(io.BytesIO(data)) as pdf:
+            t = pdf.pages[0].extract_tables()
+            for row in (t[0][:3] if t else []):
+                print("  DEBUG row:", [hkey(c or "")[:30] for c in row])
+            print("  DEBUG keys:", K_FULL, K_LAT, K_AR)
     return out
 
 
