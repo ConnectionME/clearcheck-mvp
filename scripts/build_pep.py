@@ -59,7 +59,9 @@ def q_holders(positions: list[str]) -> str:
   {{ ?j wdt:P31 wd:Q3624078 }} UNION {{ ?j wdt:P31 wd:Q6256 }} UNION {{ VALUES ?j {{ wd:Q458 }} }}
   ?p p:P39 ?st . ?st ps:P39 ?pos .
   OPTIONAL {{ ?st pq:P582 ?end }}
-  FILTER(!BOUND(?end) || ?end >= "{CUTOFF}"^^xsd:dateTime)
+  OPTIONAL {{ ?st pq:P580 ?start }}
+  # Held the office in 2010 or later: ended 2010+, or started 1995+ with no end recorded.
+  FILTER((BOUND(?end) && ?end >= "{CUTOFF}"^^xsd:dateTime) || (!BOUND(?end) && BOUND(?start) && ?start >= "1995-01-01"^^xsd:dateTime))
   OPTIONAL {{ ?pos rdfs:label ?posl FILTER(LANG(?posl)="en") }}
 }}"""
 
