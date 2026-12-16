@@ -41,6 +41,7 @@ PERSON_FIELDS = """
   OPTIONAL { ?p wdt:P569 ?dob }
   OPTIONAL { ?p wdt:P27 ?cty . ?cty rdfs:label ?ctyl FILTER(LANG(?ctyl)="en") }
   FILTER NOT EXISTS { ?p wdt:P570 ?dod FILTER(?dod < "%s"^^xsd:dateTime) }
+  FILTER(!BOUND(?dob) || ?dob >= "1925-01-01"^^xsd:dateTime)
 """ % CUTOFF
 
 
@@ -51,8 +52,11 @@ def q_positions(cls: str) -> str:
 def q_holders(positions: list[str]) -> str:
     """Light query: who held these positions after CUTOFF (no labels)."""
     vals = " ".join(f"wd:{p}" for p in positions)
-    return f"""SELECT ?p ?posl WHERE {{
+    return f"""SELECT DISTINCT ?p ?posl WHERE {{
   VALUES ?pos {{ {vals} }}
+  # National level only: the position's jurisdiction/country is a sovereign state (or the EU).
+  ?pos wdt:P1001|wdt:P17 ?j .
+  {{ ?j wdt:P31 wd:Q3624078 }} UNION {{ ?j wdt:P31 wd:Q6256 }} UNION {{ VALUES ?j {{ wd:Q458 }} }}
   ?p p:P39 ?st . ?st ps:P39 ?pos .
   OPTIONAL {{ ?st pq:P582 ?end }}
   FILTER(!BOUND(?end) || ?end >= "{CUTOFF}"^^xsd:dateTime)
@@ -129,6 +133,8 @@ def main():
             for b in res:
                 qid = v(b, "p").rsplit("/", 1)[-1]
                 pl = v(b, "posl")
+                if any(w in pl.lower() for w in ("mayor", "burgomaster", "alcalde", "municipal", "city ", "district", "county", "provincial", "regional")):
+                    continue
                 roles.setdefault(qid, set()).add(f"{role}: {pl}" if pl and pl.lower() != role.lower() else role)
         print(f"   holders so far: {len(roles)}", flush=True)
     qids = list(roles)
@@ -154,7 +160,7 @@ def main():
         if e["o"] and e["n"]: rec["o"] = sorted(e["o"])
         if e["d"]: rec["d"] = sorted(e["d"])[:3]
         if e["c"]: rec["c"] = sorted(e["c"])[:3]
-        rec["p"] = sorted(e["p"])[:4]
+        rec["p"] = sorted(e["p"])[:2]
         out.append(rec)
     if len(out) < 1000:
         raise SystemExit(f"only {len(out)} PEPs; refusing to overwrite")
