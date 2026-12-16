@@ -106,7 +106,7 @@
     let s = jaroWinkler(x.t, y.t);
     if (s < 0.75 && x.t.length <= 2) return s; // initials / very short tokens
     if (x.s && x.s === y.s) s = Math.max(s, x.s.length >= 3 ? 0.95 : 0.88);
-    else if (x.s.length >= 2 && y.s.length >= 2) s = Math.max(s, jaroWinkler(x.s, y.s) * 0.92);
+    else if (x.s.length >= 3 && y.s.length >= 3) s = Math.max(s, jaroWinkler(x.s, y.s) * 0.9);
     return s;
   }
 
@@ -121,7 +121,7 @@
     for (const [s, i, j] of pairs) {
       if (uq.has(i) || uc.has(j)) continue;
       uq.add(i); uc.add(j);
-      const w = s >= 0.82 ? s : 0; // weak token similarity counts as a miss
+      const w = s >= 0.85 ? s : 0; // weak token similarity counts as a miss
       sum += w;
       matched.push(s);
     }
@@ -140,7 +140,8 @@
     if (q.length === 1 && c.length > 1) s *= 0.8;
     // Every query token found in a longer listed name (Arab names often skip the father's name):
     // never lower than "possible match".
-    if (q.length >= 2 && queryCov >= 0.95 && candCov >= 0.5) s = Math.max(s, THRESHOLDS.yellow + 0.02);
+    // "Ramzan Kadyrov" vs "Ramzan Akhmatovich Kadyrov": patronymic / middle names missing in the query.
+    if (q.length >= 2 && queryCov >= 0.95 && candCov >= 0.5) s = Math.max(s, 0.85 + 0.07 * candCov);
     // Glued vs split spellings: "Abdulrahman" vs "Abdul Rahman".
     if (q.length !== c.length) {
       const jj = Math.max(jaroWinkler(Q.joined, C.joined), jaroWinkler(Q.sorted, C.sorted));
