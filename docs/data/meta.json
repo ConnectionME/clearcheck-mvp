@@ -1,12 +1,12 @@
 {
- "built_at": "2026-12-16T20:48:44+00:00",
+ "built_at": "2026-12-16T20:56:13+00:00",
  "sources": {
   "ofac_sdn": {
    "label": "OFAC SDN (USA)",
    "url": "https://sanctionslistservice.ofac.treas.gov/api/PublicationPreview/exports/SDN.XML",
    "count": 19618,
    "published": "2026-12-16",
-   "fetched_at": "2026-12-16T20:48:44+00:00",
+   "fetched_at": "2026-12-16T20:56:13+00:00",
    "status": "ok"
   },
   "ofac_cons": {
@@ -14,7 +14,7 @@
    "url": "https://sanctionslistservice.ofac.treas.gov/api/PublicationPreview/exports/CONSOLIDATED.XML",
    "count": 486,
    "published": "2026-11-04",
-   "fetched_at": "2026-12-16T20:48:44+00:00",
+   "fetched_at": "2026-12-16T20:56:13+00:00",
    "status": "ok"
   },
   "un": {
@@ -22,7 +22,7 @@
    "url": "https://scsanctions.un.org/resources/xml/en/consolidated.xml",
    "count": 1008,
    "published": "2026-12-16",
-   "fetched_at": "2026-12-16T20:48:44+00:00",
+   "fetched_at": "2026-12-16T20:56:13+00:00",
    "status": "ok"
   },
   "eu": {
@@ -30,7 +30,7 @@
    "url": "https://webgate.ec.europa.eu/fsd/fsf/public/files/xmlFullSanctionsList_1_1/content?token=dG9rZW4tMjAxNw",
    "count": 8009,
    "published": "2026-12-16",
-   "fetched_at": "2026-12-16T20:48:44+00:00",
+   "fetched_at": "2026-12-16T20:56:13+00:00",
    "status": "ok"
   },
   "uk": {
@@ -38,14 +38,14 @@
    "url": "https://sanctionslist.fcdo.gov.uk/docs/UK-Sanctions-List.csv",
    "count": 6479,
    "published": "2026-12-16",
-   "fetched_at": "2026-12-16T20:48:44+00:00",
+   "fetched_at": "2026-12-16T20:56:13+00:00",
    "status": "ok"
   },
   "uae": {
    "label": "UAE Local Terrorist List (EOCN)",
    "status": "missing",
    "error": "ValueError: only 0 records parsed; refusing to overwrite",
-   "last_attempt": "2026-12-16T20:48:44+00:00"
+   "last_attempt": "2026-12-16T20:56:13+00:00"
   }
  }
 }
