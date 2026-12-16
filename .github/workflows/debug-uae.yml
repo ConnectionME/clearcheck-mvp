@@ -6,12 +6,26 @@ jobs:
   d:
     runs-on: ubuntu-latest
     steps:
-      - run: |
-          UA="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124 Safari/537.36"
-          for u in "https://www.uaeiec.gov.ae/en-us/un-page?p=2" "https://www.uaeiec.gov.ae/en-us/un-page?p=1" "https://www.uaeiec.gov.ae/ar-ae/un-page?p=2"; do
-            echo "=== $u"; curl -sSL -A "$UA" -o p.html -w "%{http_code} %{content_type} %{size_download}\n" "$u"
-            grep -oiE '(href|src)="[^"]+"' p.html | grep -viE '\.(css|png|jpg|svg|woff|ico)' | sort -u | head -80
-            grep -oiE '[^"'"'"' ]*\.(xlsx?|csv|pdf)[^"'"'"' ]*' p.html | sort -u | head -30
-            grep -oiE '(api|ajax|json)[^"'"'"' ]{0,120}' p.html | sort -u | head -30
-            grep -ic '<table' p.html; grep -ic 'terror' p.html
-          done
+      - run: pip install requests lxml openpyxl xlrd
+      - shell: python
+        run: |
+          import requests, re, io
+          from lxml import html
+          UA={"User-Agent":"Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/124"}
+          u="https://www.uaeiec.gov.ae/en-us/un-page?p=2"
+          d=html.fromstring(requests.get(u,headers=UA,timeout=60).content)
+          for a in d.iter("a"):
+              h=a.get("href") or ""
+              if "DownloadFile" in h:
+                  # nearest heading/context
+                  ctx=" ".join(a.getparent().text_content().split())[:160]
+                  print("LINK", h[-40:], "|", " ".join(a.text_content().split())[:80], "|", ctx)
+          for i,t in enumerate(d.iter("table")):
+              rows=t.findall(".//tr")
+              print("TABLE",i,len(rows))
+              for r in rows[:4]:
+                  print("   ", [" ".join(c.text_content().split())[:40] for c in r.iter("td","th")][:10])
+          txt=" ".join(d.text_content().split())
+          for m in re.finditer(r"[Ll]ocal [Tt]errorist", txt):
+              print("CTX", txt[max(0,m.start()-150):m.end()+150])
+              break
