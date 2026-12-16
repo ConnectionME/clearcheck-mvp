@@ -554,6 +554,10 @@ def main():
     old_meta = json.loads(meta_path.read_text()) if meta_path.exists() else {"sources": {}}
     now = dt.datetime.now(dt.timezone.utc).replace(microsecond=0).isoformat()
     meta = {"built_at": now, "sources": {}}
+    # Keep entries written by other builders (e.g. PEP) untouched.
+    for k, v in old_meta.get("sources", {}).items():
+        if k not in SOURCES:
+            meta["sources"][k] = v
     failures = 0
 
     for key, cfg in SOURCES.items():
@@ -587,6 +591,8 @@ def main():
                                     "error": f"{type(ex).__name__}: {ex}"[:300], "last_attempt": now}
             print(f"  FAILED: {ex}")
 
+    order = list(SOURCES) + [k for k in meta["sources"] if k not in SOURCES]
+    meta["sources"] = {k: meta["sources"][k] for k in order if k in meta["sources"]}
     meta_path.write_text(json.dumps(meta, ensure_ascii=False, indent=1))
     print(f"done, {failures} source(s) failed")
     return 0

@@ -1,0 +1,27 @@
+name: Update PEP list
+on:
+  schedule:
+    - cron: "40 2 * * 1"   # weekly, Monday 06:40 Dubai
+  workflow_dispatch: {}
+  push:
+    paths: ["scripts/build_pep.py", ".github/workflows/update-pep.yml"]
+permissions:
+  contents: write
+concurrency: { group: update-lists, cancel-in-progress: false }
+jobs:
+  pep:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install requests
+      - run: python scripts/build_pep.py
+      - name: Commit
+        run: |
+          git config user.name "clearcheck-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add docs/data
+          git diff --cached --quiet || git commit -m "Update PEP list $(date -u +%F)"
+          git pull --rebase && git push

@@ -1,0 +1,148 @@
+#!/usr/bin/env python3
+"""Build a PEP (politically exposed persons) index from Wikidata (CC0, free for commercial use).
+
+Covers living people (or died after CUTOFF) who held a public position of these kinds:
+head of state, head of government, minister, member of parliament, ambassador, judge,
+central bank governor, plus members of the GCC royal families.
+Output: docs/data/pep.json in the same record format as the sanctions lists.
+"""
+from __future__ import annotations
+
+import json
+import sys
+import time
+from pathlib import Path
+
+import requests
+
+ROOT = Path(__file__).resolve().parent.parent
+OUT = ROOT / "docs" / "data"
+WDQS = "https://query.wikidata.org/sparql"
+UA = "ClearCheck-MVP-PEP-builder/0.1 (sanctions pre-screening; github.com)"
+CUTOFF = "2010-01-01"
+
+# Position classes (any subclass counts) and a short role label for the report.
+CLASSES = {
+    "Q48352": "Head of state",
+    "Q2285706": "Head of government",
+    "Q83307": "Minister",
+    "Q486839": "Member of parliament",
+    "Q121998": "Ambassador",
+    "Q16533": "Judge",
+    "Q1501926": "Central bank governor",
+    "Q132050": "Governor",
+}
+GCC = ["Q878", "Q851", "Q846", "Q817", "Q398", "Q842"]  # UAE, KSA, Qatar, Kuwait, Bahrain, Oman
+
+PERSON_FIELDS = """
+  OPTIONAL { ?p rdfs:label ?en FILTER(LANG(?en)="en") }
+  OPTIONAL { ?p rdfs:label ?ar FILTER(LANG(?ar)="ar") }
+  OPTIONAL { ?p rdfs:label ?ru FILTER(LANG(?ru)="ru") }
+  OPTIONAL { ?p wdt:P569 ?dob }
+  OPTIONAL { ?p wdt:P27 ?cty . ?cty rdfs:label ?ctyl FILTER(LANG(?ctyl)="en") }
+  FILTER NOT EXISTS { ?p wdt:P570 ?dod FILTER(?dod < "%s"^^xsd:dateTime) }
+""" % CUTOFF
+
+
+def q_positions(cls: str) -> str:
+    return f"""SELECT DISTINCT ?pos WHERE {{ ?pos wdt:P31?/wdt:P279* wd:{cls} . }}"""
+
+
+def q_holders(positions: list[str]) -> str:
+    vals = " ".join(f"wd:{p}" for p in positions)
+    return f"""SELECT ?p ?en ?ar ?ru ?dob ?ctyl ?posl WHERE {{
+  VALUES ?pos {{ {vals} }}
+  ?p p:P39 ?st . ?st ps:P39 ?pos .
+  ?p wdt:P31 wd:Q5 .
+  OPTIONAL {{ ?st pq:P582 ?end }}
+  FILTER(!BOUND(?end) || ?end >= "{CUTOFF}"^^xsd:dateTime)
+  OPTIONAL {{ ?pos rdfs:label ?posl FILTER(LANG(?posl)="en") }}
+{PERSON_FIELDS}
+}}"""
+
+
+def q_royals() -> str:
+    vals = " ".join(f"wd:{c}" for c in GCC)
+    return f"""SELECT ?p ?en ?ar ?ru ?dob ?ctyl ?posl WHERE {{
+  VALUES ?c {{ {vals} }}
+  ?p wdt:P31 wd:Q5 ; wdt:P27 ?c .
+  {{ ?p wdt:P53 ?fam . }} UNION {{ ?p wdt:P97 ?title . }}
+  BIND("Royal family member (GCC)" AS ?posl)
+{PERSON_FIELDS}
+}}"""
+
+
+def sparql(query: str):
+    for attempt in range(4):
+        try:
+            r = requests.post(WDQS, data={"query": query, "format": "json"},
+                              headers={"User-Agent": UA, "Accept": "application/sparql-results+json"}, timeout=300)
+            if r.status_code == 429:
+                time.sleep(int(r.headers.get("Retry-After", "30")))
+                continue
+            r.raise_for_status()
+            return r.json()["results"]["bindings"]
+        except Exception as ex:
+            print("   retry:", type(ex).__name__, str(ex)[:150])
+            time.sleep(15 * (attempt + 1))
+    raise RuntimeError("WDQS query failed")
+
+
+def v(b, k):
+    return b[k]["value"] if k in b else ""
+
+
+def main():
+    people: dict[str, dict] = {}
+
+    def add(rows, role):
+        for b in rows:
+            qid = v(b, "p").rsplit("/", 1)[-1]
+            e = people.setdefault(qid, {"i": qid, "t": "P", "n": set(), "o": set(), "d": set(), "c": set(), "p": set()})
+            if v(b, "en"): e["n"].add(v(b, "en"))
+            for k in ("ar", "ru"):
+                if v(b, k): e["o"].add(v(b, k))
+            if v(b, "dob"): e["d"].add(v(b, "dob")[:10])
+            if v(b, "ctyl"): e["c"].add(v(b, "ctyl"))
+            e["p"].add(f"{role}: {v(b, 'posl')}" if v(b, "posl") and v(b, "posl") != role else role)
+
+    for cls, role in CLASSES.items():
+        pos = [v(b, "pos").rsplit("/", 1)[-1] for b in sparql(q_positions(cls))]
+        pos = [p for p in pos if p.startswith("Q")]
+        print(f"[{role}] {len(pos)} positions")
+        n0 = len(people)
+        for i in range(0, len(pos), 400):
+            add(sparql(q_holders(pos[i:i + 400])), role)
+            time.sleep(1)
+        print(f"   +{len(people) - n0} people")
+    n0 = len(people)
+    add(sparql(q_royals()), "Royal family member (GCC)")
+    print(f"[GCC royals] +{len(people) - n0} people")
+
+    out = []
+    for e in people.values():
+        names = sorted(e["n"]) or sorted(e["o"])
+        if not names:
+            continue
+        rec = {"i": e["i"], "t": "P", "n": names}
+        if e["o"] and e["n"]: rec["o"] = sorted(e["o"])
+        if e["d"]: rec["d"] = sorted(e["d"])[:3]
+        if e["c"]: rec["c"] = sorted(e["c"])[:3]
+        rec["p"] = sorted(e["p"])[:4]
+        out.append(rec)
+    if len(out) < 1000:
+        raise SystemExit(f"only {len(out)} PEPs; refusing to overwrite")
+    OUT.mkdir(parents=True, exist_ok=True)
+    (OUT / "pep.json").write_text(json.dumps(out, ensure_ascii=False, separators=(",", ":")))
+    meta_p = OUT / "meta.json"
+    meta = json.loads(meta_p.read_text()) if meta_p.exists() else {"sources": {}}
+    import datetime as dt
+    now = dt.datetime.now(dt.timezone.utc).replace(microsecond=0).isoformat()
+    meta["sources"]["pep"] = {"label": "PEP (Wikidata, CC0)", "url": WDQS, "count": len(out),
+                              "published": now[:10], "fetched_at": now, "status": "ok", "kind": "pep"}
+    meta_p.write_text(json.dumps(meta, ensure_ascii=False, indent=1))
+    print(f"done: {len(out)} PEPs")
+
+
+if __name__ == "__main__":
+    sys.exit(main())
