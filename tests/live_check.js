@@ -1,7 +1,7 @@
 // Live-data check: node tests/live_check.js  (uses docs/data). Prints verdict for each case.
 const M=require("../docs/matcher.js"),fs=require("fs"),path=require("path");
 const D=path.join(__dirname,"..","docs","data");const meta=JSON.parse(fs.readFileSync(path.join(D,"meta.json")));const recs=[];
-for(const k in meta.sources){const f=path.join(D,k+".json");if(fs.existsSync(f))for(const r of JSON.parse(fs.readFileSync(f))){r.src=k;recs.push(r)}}
+for(const k in meta.sources){if(meta.sources[k].kind==="pep")continue;const f=path.join(D,k+".json");if(fs.existsSync(f))for(const r of JSON.parse(fs.readFileSync(f))){r.src=k;recs.push(r)}}
 const idx=M.buildIndex(recs);
 const cases=[
  // [group, query, type, dob, expected]

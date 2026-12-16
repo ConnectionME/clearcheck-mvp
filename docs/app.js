@@ -7,6 +7,7 @@
   const HKEY = "cc_history_v1", UKEY = "cc_user";
 
   let META = null, INDEX = null, PEPIDX = null, PEP_LOADING = null, current = null;
+  const PEP_MIN = 0.85; // PEP data is large and noisy: show only close name matches.
   const isPep = (k) => k === "pep" || (META && META.sources[k] && META.sources[k].kind === "pep");
   const PEP_TXT = {
     hit: { big: "PEP match", sub: "The name matches a politically exposed person. Apply enhanced due diligence (source of wealth, senior approval) or escalate." },
@@ -83,7 +84,7 @@
       const opts = { type: input.type, dob: input.type === "P" ? input.dob : "", limit: 8 };
       const res = M.search(INDEX, input.name, opts);
       const pres = input.type === "P" ? M.search(PEPIDX, input.name, { ...opts, limit: 5 }) : { results: [] };
-      const pep = pres.results.filter((x) => x.score >= M.THRESHOLDS.yellow);
+      const pep = pres.results.filter((x) => x.score >= PEP_MIN);
       const pepLevel = !pep.length ? "" : pep[0].score >= M.THRESHOLDS.red ? "hit" : "possible";
       current = {
         id: reportId(), at: new Date().toISOString(), input, verdict: res.verdict,
@@ -217,7 +218,7 @@
         <table class="tbl"><thead><tr><th>Score</th><th>Name</th><th>Position</th><th>DOB · Nationality</th></tr></thead><tbody>
         ${c.pep.map((x) => `<tr><td>${Math.round(x.score * 100)}</td><td dir="auto">${esc(x.record.n[0])}<br><span class="muted small">Wikidata ${esc(x.record.i)}</span></td>
         <td>${esc((x.record.p || []).join("; "))}</td><td>${esc((x.record.d || []).slice(0, 2).join(", ") || "—")} · ${esc((x.record.c || []).slice(0, 2).join(", ") || "—")}</td></tr>`).join("")}
-        </tbody></table>` : c.input.type === "P" ? "<p>No PEP match scored 78 or above.</p>" : "<p>Not applicable (company).</p>"}
+        </tbody></table>` : c.input.type === "P" ? "<p>No PEP match scored 85 or above.</p>" : "<p>Not applicable (company).</p>"}
       <h2>Decision</h2>
       <dl class="kv">
         <dt>Decision</dt><dd><b>${esc(c.decision || "—")}</b></dd>

@@ -62,6 +62,7 @@
       .replace(/q|c(?=[aou]|$)/g, "k").replace(/x/g, "ks").replace(/v/g, "f").replace(/j/g, "j")
       .replace(/ee|ou|oo/g, "u");
     skeleton.head = s[0] || "";
+    skeleton.len = s.length;
     s = s.replace(/[aeiouyw'`h]/g, (m, i) => (m === "h" && i === 0 ? "h" : ""));
     s = s.replace(/(.)\1+/g, "$1");
     return s;
@@ -70,8 +71,10 @@
   function tokens(name) {
     const raw = translit(name).replace(/[^a-z0-9\s-]/g, " ").replace(/-/g, " ").split(/\s+/).filter(Boolean);
     const toks = raw.filter((t) => !LEGAL.has(t) && !PARTICLES.has(t));
-    const use = toks.length ? toks : raw;
-    return use.map((t) => { const s = skeleton(t); return { t, s, h: skeleton.head }; });
+    let use = toks.length ? toks : raw;
+    // Glued Arabic article: "Alketbi" == "Al Ketbi" == "Ketbi".
+    use = use.map((t) => (/^(al|el)[^aeiouy]/.test(t) && t.length >= 6 ? t.slice(2) : t));
+    return use.map((t) => { const s = skeleton(t); return { t, s, h: skeleton.head, l: skeleton.len }; });
   }
 
   function prep(name) {
@@ -106,12 +109,29 @@
     return jaro + p * 0.1 * (1 - jaro);
   }
 
+  const PATRO = /(ovich|evich|ovych|evych|ovna|evna|ichna|ogly|kyzy)$/;
+
   function tokenSim(x, y) {
+    // A patronymic (Viktorovna) is not the same name as a first name (Viktor).
+    if (PATRO.test(x.t) !== PATRO.test(y.t)) return Math.min(0.7, jaroWinkler(x.t, y.t));
     let s = jaroWinkler(x.t, y.t);
+    // Short tokens: Jaro-Winkler is too generous ("ywsf" vs "ywns"); allow at most one edit.
+    if (s < 1 && Math.min(x.t.length, y.t.length) <= 5 && lev1(x.t, y.t) === false) s = Math.min(s, 0.8);
     if (s < 0.75 && x.t.length <= 2) return s; // initials / very short tokens
-    if (x.s && x.s === y.s) s = Math.max(s, x.s.length >= 3 ? 0.95 : x.h === y.h ? 0.88 : 0.84);
+    if (x.s && x.s === y.s) s = Math.max(s, x.s.length >= 4 ? 0.95 : x.h === y.h && (x.s.length === 3 || (Math.abs(x.l - y.l) <= 1 || !/[aeiou].*[aeiou]/.test(x.t) || !/[aeiou].*[aeiou]/.test(y.t))) ? (x.s.length === 3 ? 0.93 : 0.88) : 0.84);
     else if (x.s.length >= 3 && y.s.length >= 3) s = Math.max(s, jaroWinkler(x.s, y.s) * 0.9);
     return s;
+  }
+
+  // true when a and b differ by at most one insertion, deletion, substitution or adjacent swap.
+  function lev1(a, b) {
+    if (Math.abs(a.length - b.length) > 1) return false;
+    let i = 0;
+    while (i < a.length && i < b.length && a[i] === b[i]) i++;
+    if (i === a.length || i === b.length) return true;
+    const ra = a.slice(i + 1), rb = b.slice(i + 1);
+    if (a.length === b.length) return ra === rb || (a[i] === b[i + 1] && a[i + 1] === b[i] && a.slice(i + 2) === b.slice(i + 2));
+    return a.length > b.length ? a.slice(i + 1) === b.slice(i) : a.slice(i) === b.slice(i + 1);
   }
 
   // Greedy best alignment between two token lists (order-independent).
