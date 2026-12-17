@@ -1,25 +1,17 @@
 name: debug-eu
 on:
   push:
-    paths: [".github/workflows/debug-eu.yml", "scripts/build_index.py"]
+    paths: [".github/workflows/debug-eu.yml"]
 jobs:
   d:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with: {python-version: "3.12"}
-      - run: pip install -q requests openpyxl pdfplumber lxml
-      - shell: python
-        run: |
-          import sys, json, time; sys.path.insert(0, "scripts")
-          import build_index as b
-          t=time.time(); raw=b.fetch_eu_map(); print("fetched", len(raw), "bytes in", round(time.time()-t), "s")
-          ents, pub = b.parse_eu(raw)
-          print("records", len(ents), "P", sum(e["t"]=="P" for e in ents))
-          for e in ents[:3]+ents[-3:]: print(json.dumps(e, ensure_ascii=False)[:300])
-          old=json.load(open("docs/data/eu.json")); print("old records", len(old))
       - run: |
-          curl -s -D - -o /tmp/g.json -H "Origin: https://connectionme.github.io" "https://api.gdeltproject.org/api/v2/doc/doc?query=%22Acme%20Holdings%22%20(fraud%20OR%20laundering)&mode=artlist&format=json&maxrecords=5&timespan=12m" | head -20; head -c 600 /tmp/g.json; echo
-          curl -s -o /dev/null -w "gnews %{http_code}\n" "https://news.google.com/rss/search?q=fraud&hl=en"
-          curl -s -D - -o /dev/null -H "Origin: https://connectionme.github.io" "https://news.google.com/rss/search?q=fraud&hl=en" | grep -i "access-control" || echo "gnews: no CORS"
+          cat > /tmp/t.js <<'JS'
+          const M=require(process.cwd()+"/docs/matcher.js"),A=require(process.cwd()+"/docs/media.js");
+          (async()=>{for(const n of ["Binance Holdings Ltd","Acme Zzqx Trading LLC"]){
+            const r=await A.searchGdelt(n,[],M.translit); console.log(n, r.status, r.count, r.error||"", JSON.stringify(r.articles.slice(0,3)));
+            await new Promise(o=>setTimeout(o,6000));}})();
+          JS
+          node /tmp/t.js

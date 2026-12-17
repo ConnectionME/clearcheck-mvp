@@ -239,8 +239,13 @@ def parse_eu_map(obj):
     out, latest = [], 0
     for d in obj["sanctionsmap"]:
         parts = [p.strip() for p in d["name"].split(",") if p.strip()]
-        names = parts + ([" ".join(parts)] if len(parts) == 2 else [])
         typ = "P" if d.get("type") == "P" else "E"
+        if len(parts) == 2:  # "Last, First" or two aliases: keep both readings
+            parts.append(" ".join(parts))
+        multi = [p for p in parts if len(p.split()) > 1]
+        # A lone one-word alias of a person (e.g. a nickname) only adds noise
+        # when the record already has full names.
+        names = multi if typ == "P" and multi else parts
         cd = d.get("creation_date") or 0
         latest = max(latest, cd)
         listed = dt.datetime.fromtimestamp(cd, dt.timezone.utc).date().isoformat() if cd else ""

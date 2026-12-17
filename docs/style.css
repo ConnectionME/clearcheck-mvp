@@ -46,3 +46,5 @@ dl.kv { display: grid; grid-template-columns: 160px 1fr; gap: 4px 12px; } dl.kv 
 }
 .verdict.pep { background: #5b3fa8; } .cands li.pep { border-left-color: #5b3fa8; }
 @media print { .verdict.pep { -webkit-print-color-adjust: exact; print-color-adjust: exact; } }
+.media-hit { color: #9a5b00; } .media-clear { color: var(--g); }
+.media-list { padding-left: 18px; } .media-list li { margin: 6px 0; }

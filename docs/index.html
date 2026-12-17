@@ -55,6 +55,13 @@
   <section id="v-result" class="view hidden">
     <div id="verdict" class="verdict"></div>
     <div id="pep-box" class="hidden" style="margin-top:12px"></div>
+    <div id="media-box" class="card" style="margin-top:12px">
+      <h3>Adverse media</h3>
+      <p class="muted small" id="media-hint">Searches world news of the last 3 months (GDELT, 65 languages) for this name together with risk words: fraud, laundering, bribery, corruption, sanctions, arrest, terrorism, smuggling and others. The name is sent to the GDELT public news index; nothing else leaves your browser.</p>
+      <button id="btn-media">Search news</button>
+      <div id="media-res"></div>
+      <p class="small" id="media-links"></p>
+    </div>
     <h2 id="cand-title">Closest records</h2>
     <ol id="cands" class="cands"></ol>
     <div id="decision-box" class="card">
@@ -101,8 +108,9 @@
     <p class="muted small">Lists are downloaded from the official publishers 4 times a day (PEP weekly). A list marked "stale" failed to update; the previous version is used.</p>
   </section>
 </main>
-<footer class="no-print muted small">Pre-screening aid. Not legal advice. A green result means no close match was found in the lists above on the dates shown; PEP data covers public office holders listed in Wikidata; adverse media is not covered.</footer>
+<footer class="no-print muted small">Pre-screening aid. Not legal advice. A green result means no close match was found in the lists above on the dates shown; PEP data covers public office holders listed in Wikidata; adverse media is a keyword news search, not a full investigation.</footer>
 <script src="matcher.js"></script>
+<script src="media.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

@@ -1,7 +1,7 @@
 /* ClearCheck MVP app: loads lists, runs the matcher locally, records the decision, prints the report. */
 (function () {
   "use strict";
-  const M = window.CCMatcher;
+  const M = window.CCMatcher, AM = window.CCMedia;
   const $ = (s) => document.querySelector(s);
   const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const HKEY = "cc_history_v1", UKEY = "cc_user";
@@ -107,7 +107,7 @@
         id: reportId(), at: new Date().toISOString(), input, verdict: res.verdict,
         results: res.results.map((x) => ({ score: x.score, matchedName: x.matchedName, dobNote: x.dobNote, record: x.record })),
         pep: pep.map((x) => ({ score: x.score, matchedName: x.matchedName, dobNote: x.dobNote, record: x.record })), pepLevel,
-        ms: Math.round(performance.now() - t0), decision: null, rationale: "",
+        ms: Math.round(performance.now() - t0), decision: null, rationale: "", media: { status: "not run", count: 0, articles: [], opened: [] },
         lists: snapshotLists(),
       };
       renderResult();
@@ -155,10 +155,56 @@
       $("#pep-box").innerHTML = `<div class="verdict pep"><div class="big">${pv.big}</div><div class="sub">${pv.sub}</div></div>
         <ol class="cands">${c.pep.map((x, i) => candHtml(x, i, true)).join("")}</ol>`;
     }
+    renderMedia();
     $("#rationale").value = "";
     $("#dec-err").textContent = "";
     document.querySelectorAll(".dec").forEach((b) => b.classList.remove("sel"));
   }
+
+  // ------------------------------------------------------------ adverse media
+  function mediaNames(c) {
+    const extra = [];
+    if (c.results[0] && c.results[0].score >= M.THRESHOLDS.red) extra.push(c.results[0].record.n[0]);
+    if (c.pep && c.pep[0] && c.pep[0].score >= M.THRESHOLDS.red) extra.push(c.pep[0].record.n[0]);
+    return extra;
+  }
+  function mediaSummary(m) {
+    if (!m || m.status === "not run") return "Not checked";
+    if (m.status === "error") return "Search failed: " + (m.error || "");
+    return m.count ? `${m.count} article${m.count > 1 ? "s" : ""} with risk words (last 3 months) — review` : "No articles with risk words found (last 3 months)";
+  }
+  function renderMedia() {
+    const c = current, m = c.media || (c.media = { status: "not run", count: 0, articles: [], opened: [] });
+    const links = AM.webLinks(c.input.name, mediaNames(c), M.translit);
+    $("#media-links").innerHTML = "Older coverage, one click each: " + links.map((l) =>
+      `<a href="${esc(l.url)}" target="_blank" rel="noopener noreferrer" data-ml="${l.id}">${esc(l.label)}</a>${m.opened.includes(l.id) ? " ✓" : ""}`).join(" · ");
+    $("#btn-media").disabled = m.status === "running";
+    $("#btn-media").textContent = m.status === "running" ? "Searching…" : m.status === "not run" ? "Search news" : "Search again";
+    if (m.status === "not run" || m.status === "running") { $("#media-res").innerHTML = ""; return; }
+    $("#media-res").innerHTML = `<p class="${m.count ? "media-hit" : "media-clear"}"><b>${esc(mediaSummary(m))}</b></p>` +
+      (m.articles.length ? `<ol class="media-list">${m.articles.map((a) => `<li><a href="${esc(a.url)}" target="_blank" rel="noopener noreferrer">${esc(a.title)}</a>
+        <br><span class="muted small">${esc(a.domain)} · ${esc(a.date)} · ${esc(a.language || "")}${a.keywords.length ? " · " + esc(a.keywords.join(", ")) : ""}</span></li>`).join("")}</ol>
+        <p class="muted small">Check whether each article is about the same person or company (age, location, role). Name matches in news are often namesakes.</p>` : "");
+  }
+  $("#btn-media").addEventListener("click", async () => {
+    const c = current;
+    c.media = { ...c.media, status: "running" };
+    renderMedia();
+    try {
+      const r = await AM.searchGdelt(c.input.name, mediaNames(c), M.translit);
+      c.media = { ...r, opened: c.media.opened || [] };
+    } catch (e) {
+      c.media = { status: "error", error: "news service unreachable (" + e.message + ")", count: 0, articles: [], opened: c.media.opened || [] };
+    }
+    if (c === current) renderMedia();
+  });
+  $("#media-links").addEventListener("click", (e) => {
+    const a = e.target.closest("[data-ml]");
+    if (!a || !current) return;
+    const m = current.media;
+    if (!m.opened.includes(a.dataset.ml)) m.opened.push(a.dataset.ml);
+    setTimeout(renderMedia, 0);
+  });
 
   document.addEventListener("click", (e) => {
     const li = e.target.closest("#cands li[data-i], #pep-box li[data-p]");
@@ -189,11 +235,13 @@
   // ------------------------------------------------------------ decision
   document.querySelectorAll(".dec").forEach((b) => b.addEventListener("click", () => {
     const d = b.dataset.dec, rat = $("#rationale").value.trim();
-    const needs = d !== "Proceed" || current.verdict !== "green" || current.pepLevel;
+    const mediaHit = current.media && current.media.count > 0;
+    const needs = d !== "Proceed" || current.verdict !== "green" || current.pepLevel || mediaHit;
     if (needs && rat.length < 10) {
       $("#dec-err").textContent = d === "Reject" ? "Record the reason for rejection (at least 10 characters)."
         : d === "Escalate" ? "Record what needs review and by whom (at least 10 characters)."
         : current.verdict !== "green" ? "Explain why this is a false positive (at least 10 characters) before proceeding."
+        : mediaHit && !current.pepLevel ? "Adverse media found: record why it does not concern this client, or what you checked (at least 10 characters)."
         : "PEP: record the enhanced due diligence done (at least 10 characters) before proceeding.";
       return;
     }
@@ -207,6 +255,21 @@
 
   // ------------------------------------------------------------ report
   function fmt(iso) { return iso ? new Date(iso).toLocaleString("en-GB", { timeZoneName: "short" }) : "—"; }
+
+  function reportMedia(c) {
+    const m = c.media;
+    if (!m || m.status === "not run") return "<p>Not checked in this screening.</p>" + openedLine(m);
+    if (m.status === "error") return `<p>News search failed: ${esc(m.error)}</p>` + openedLine(m);
+    return `<p><b>${esc(mediaSummary(m))}</b><br><span class="muted small">Searched ${fmt(m.at)} · GDELT DOC 2.0 · query: ${esc(m.query)}</span></p>` +
+      (m.articles.length ? `<table class="tbl"><thead><tr><th>Date</th><th>Headline</th><th>Source</th></tr></thead><tbody>
+        ${m.articles.map((a) => `<tr><td>${esc(a.date)}</td><td>${esc(a.title)}<br><span class="muted small">${esc(a.url)}</span></td><td>${esc(a.domain)}</td></tr>`).join("")}
+        </tbody></table>` : "") + openedLine(m);
+  }
+  function openedLine(m) {
+    const o = (m && m.opened) || [];
+    const L = { en: "English", ar: "Arabic", ru: "Russian" };
+    return o.length ? `<p class="small">Web searches with risk keywords opened by the user: ${o.map((x) => L[x] || x).join(", ")}.</p>` : "";
+  }
 
   function renderReport(c) {
     const v = VERDICT[c.verdict];
@@ -238,6 +301,8 @@
         ${c.pep.map((x) => `<tr><td>${Math.round(x.score * 100)}</td><td dir="auto">${esc(x.record.n[0])}<br><span class="muted small">Wikidata ${esc(x.record.i)}</span></td>
         <td>${esc((x.record.p || []).join("; "))}</td><td>${esc((x.record.d || []).slice(0, 2).join(", ") || "—")} · ${esc((x.record.c || []).slice(0, 2).join(", ") || "—")}</td></tr>`).join("")}
         </tbody></table>` : c.input.type === "P" ? "<p>No PEP match scored 85 or above.</p>" : "<p>Not applicable (company).</p>"}
+      <h2>Adverse media</h2>
+      ${reportMedia(c)}
       <h2>Decision</h2>
       <dl class="kv">
         <dt>Decision</dt><dd><b>${esc(c.decision || "—")}</b></dd>
@@ -249,7 +314,7 @@
         ${c.lists.map((s) => `<tr><td>${esc(s.label)}</td><td>${esc(s.published || "—")}</td><td>${esc(s.fetched || "—")}</td><td>${s.count.toLocaleString()}</td><td>${esc(s.status)}</td></tr>`).join("")}
       </tbody></table>
       <h2>Method and limitations</h2>
-      <p class="small">Names are transliterated (Arabic, Cyrillic → Latin), legal forms and particles (LLC, FZE, Al-, bin) are ignored, and tokens are compared in any order using spelling and phonetic similarity. Score ≥ 90: likely match; 78–89: possible match; below 78: no match. Date of birth, if given, adjusts the score. Screening covers the official lists above as published on the dates shown. PEP data comes from Wikidata (heads of state and government, ministers, members of parliament, ambassadors, judges, central bank governors, GCC royal families; in office since 2010) and does not cover family members or close associates unless listed there. Screening does not cover adverse media, beneficial owners not entered separately, or lists not shown above. This report supports, and does not replace, the firm's own risk assessment.</p>`;
+      <p class="small">Names are transliterated (Arabic, Cyrillic → Latin), legal forms and particles (LLC, FZE, Al-, bin) are ignored, and tokens are compared in any order using spelling and phonetic similarity. Score ≥ 90: likely match; 78–89: possible match; below 78: no match. Date of birth, if given, adjusts the score. Screening covers the official lists above as published on the dates shown. PEP data comes from Wikidata (heads of state and government, ministers, members of parliament, ambassadors, judges, central bank governors, GCC royal families; in office since 2010) and does not cover family members or close associates unless listed there. Adverse media: keyword search of world news from the last 3 months via the GDELT Project (machine-translated from 65 languages); older or non-indexed coverage is only reviewed if the user opened the web searches noted above. Screening does not cover beneficial owners not entered separately, or lists not shown above. This report supports, and does not replace, the firm's own risk assessment.</p>`;
   }
 
   // ------------------------------------------------------------ history
@@ -262,7 +327,7 @@
   function renderHistory() {
     const h = getHistory();
     $("#hist").innerHTML = h.length ? h.map((c, i) => `<tr><td>${esc(c.at.slice(0, 10))}</td><td dir="auto">${esc(c.input.name)}</td>
-      <td><span class="dot ${c.verdict}"></span>${VERDICT[c.verdict].big}${c.pepLevel ? ` · <b>${PEP_TXT[c.pepLevel].big}</b>` : ""}</td><td>${esc(c.decision || "—")}</td><td>${esc(c.input.user || "")}</td>
+      <td><span class="dot ${c.verdict}"></span>${VERDICT[c.verdict].big}${c.pepLevel ? ` · <b>${PEP_TXT[c.pepLevel].big}</b>` : ""}${c.media && c.media.count ? " · <b>Adverse media</b>" : ""}</td><td>${esc(c.decision || "—")}</td><td>${esc(c.input.user || "")}</td>
       <td><a href="#" data-h="${i}">Report</a></td></tr>`).join("") : `<tr><td colspan="6" class="muted">No checks yet.</td></tr>`;
   }
   $("#hist").addEventListener("click", (e) => {
@@ -274,11 +339,11 @@
     show("report");
   });
   $("#btn-export").addEventListener("click", () => {
-    const rows = [["report_id", "screened_at", "name", "type", "dob", "country", "client_ref", "user", "result", "top_score", "top_match", "top_list", "pep", "decision", "rationale"]];
+    const rows = [["report_id", "screened_at", "name", "type", "dob", "country", "client_ref", "user", "result", "top_score", "top_match", "top_list", "pep", "adverse_media", "decision", "rationale"]];
     for (const c of getHistory()) {
       const t = c.results[0];
       rows.push([c.id, c.at, c.input.name, c.input.type, c.input.dob, c.input.country, c.input.ref, c.input.user, c.verdict,
-        t ? Math.round(t.score * 100) : "", t ? t.record.n[0] : "", t ? srcLabel(t.record.src) : "", c.pepLevel || "", c.decision || "", c.rationale || ""]);
+        t ? Math.round(t.score * 100) : "", t ? t.record.n[0] : "", t ? srcLabel(t.record.src) : "", c.pepLevel || "", c.media ? mediaSummary(c.media) : "Not checked", c.decision || "", c.rationale || ""]);
     }
     const csv = rows.map((r) => r.map((x) => `"${String(x == null ? "" : x).replace(/"/g, '""')}"`).join(",")).join("\r\n");
     const a = document.createElement("a");
