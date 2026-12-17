@@ -10,19 +10,18 @@ jobs:
         run: |
           import requests, json
           UA={"User-Agent":"Mozilla/5.0 (compatible; ClearCheck-MVP list updater)","Accept":"application/json"}
-          d=requests.get("https://data.europa.eu/api/hub/search/datasets/consolidated-list-of-persons-groups-and-entities-subject-to-eu-financial-sanctions",headers=UA,timeout=60).json()["result"]
-          for x in d.get("distributions",[]): print("DIST",x.get("format",{}).get("id"),x.get("access_url"),x.get("download_url"),x.get("modified"))
-          regs=requests.get("https://www.sanctionsmap.eu/api/v1/regime",headers=UA,timeout=60).json()["data"]
-          print("REGIMES",len(regs))
-          def shape(o,depth=0,key="root"):
-              if depth>6: return
-              if isinstance(o,dict):
-                  print("  "*depth+key+": {"+", ".join(list(o)[:25])+"}")
-                  for k,v in o.items():
-                      if isinstance(v,(dict,list)): shape(v,depth+1,k)
-              elif isinstance(o,list) and o:
-                  print("  "*depth+key+f": [{len(o)}]"); shape(o[0],depth+1,key+"[0]")
-          r=requests.get("https://www.sanctionsmap.eu/api/v1/regime/1",headers=UA,timeout=60).json()
-          shape(r)
-          s=json.dumps(r)
-          i=s.find("firstname"); print("SAMPLE", s[i-600:i+800] if i>0 else s[:1500])
+          B="https://www.sanctionsmap.eu/api/v1/"
+          r=requests.get(B+"regime/1",headers=UA,timeout=60).json()["data"]
+          for m in r["measures"]["data"]:
+              print("MEASURE",m["type"]["data"]["title"],json.dumps(m["lists"])[:600])
+          import re
+          html=requests.get("https://www.sanctionsmap.eu/",headers=UA,timeout=60).text
+          for js in set(re.findall(r'src="([^"]+\.js)"',html)):
+              u=js if js.startswith("http") else "https://www.sanctionsmap.eu/"+js.lstrip("/")
+              t=requests.get(u,headers=UA,timeout=60).text
+              eps=set(re.findall(r'["`/](?:api/v1/)?([a-z_]+/(?:\$\{[^}]+\}|:[a-z]+)?/?[a-z_]*)["`?]',t))
+              print("JS",u,len(t),sorted(x for x in set(re.findall(r'"/?api/v1/[^"]*"|`/?api/v1/[^`]*`|\b(?:regime|member|members|list|lists|fsd)[a-zA-Z_/]*\b',t)))[:60])
+          for p in ["regime/1/members","regime/1/fsd_members","member?regime_id=1","members?regime=1","fsd/members?regime=1","regime/1?include=members","list/1","lists/1","member/1"]:
+              try:
+                  x=requests.get(B+p,headers=UA,timeout=60); print("TRY",p,x.status_code,x.text[:300].replace("\n"," "))
+              except Exception as e: print("TRY",p,"ERR",e)
