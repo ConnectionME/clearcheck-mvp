@@ -54,9 +54,9 @@
   "pep": {
    "label": "PEP (Wikidata, CC0)",
    "url": "https://query.wikidata.org/sparql",
-   "count": 98849,
-   "published": "2026-12-16",
-   "fetched_at": "2026-12-16T23:04:27+00:00",
+   "count": 103898,
+   "published": "2026-12-17",
+   "fetched_at": "2026-12-17T07:05:27+00:00",
    "status": "ok",
    "kind": "pep"
   }
