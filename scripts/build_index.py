@@ -64,6 +64,26 @@ SOURCES = {
         "url": "https://sanctionslist.fcdo.gov.uk/docs/UK-Sanctions-List.csv",
         "file": "uk.csv",
     },
+    "us_trade": {
+        "label": "US export control lists (BIS Entity, Denied Persons, Unverified, MEU; State Dept.)",
+        "url": "https://data.trade.gov/downloadable_consolidated_screening_list/v1/consolidated.json",
+        "file": "csl.json",
+    },
+    "ch_seco": {
+        "label": "Switzerland SECO sanctions",
+        "url": "https://www.sesam.search.admin.ch/sesam-search-web/pages/downloadXmlGesamtliste.xhtml?lang=en&action=downloadXmlGesamtlisteAction",
+        "file": "seco.xml",
+    },
+    "ca_sema": {
+        "label": "Canada Consolidated Autonomous Sanctions",
+        "url": "https://www.international.gc.ca/world-monde/assets/office_docs/international_relations-relations_internationales/sanctions/sema-lmes.xml",
+        "file": "ca.xml",
+    },
+    "au_dfat": {
+        "label": "Australia DFAT Consolidated List",
+        "url": "https://www.dfat.gov.au/sites/default/files/Australian_Sanctions_Consolidated_List.xlsx",
+        "file": "dfat.xlsx",
+    },
     "uae": {
         "label": "UAE Local Terrorist List (EOCN)",
         "url": "https://www.uaeiec.gov.ae/en-us/un-page?p=2",
@@ -485,7 +505,125 @@ def parse_uae(data: bytes):
     return read_spreadsheet(data, "uae"), ""
 
 
-PARSERS = {"ofac_sdn": parse_ofac, "ofac_cons": parse_ofac, "un": parse_un, "eu": parse_eu, "uk": parse_uk, "uae": parse_uae}
+# ---------------------------------------------------------------- US Trade CSL (non-Treasury parts)
+
+def parse_us_trade(data: bytes):
+    d = json.loads(data)
+    rows = d.get("results", d)
+    out = []
+    for i, x in enumerate(rows):
+        src = clean(x.get("source"))
+        if "Treasury" in src:          # OFAC lists are loaded directly
+            continue
+        short = re.search(r"\(([A-Z]+)\)", src)
+        typ_raw = clean(x.get("type")).lower()
+        typ = "P" if typ_raw == "individual" else "V" if typ_raw == "vessel" else "E"
+        names = [x.get("name")] + list(x.get("alt_names") or [])
+        dobs = []
+        for dd in (x.get("dates_of_birth") or "").split(";") if isinstance(x.get("dates_of_birth"), str) else (x.get("dates_of_birth") or []):
+            dobs.append(dd)
+        countries = list(x.get("nationalities") or []) + list(x.get("citizenships") or [])
+        en = entry(x.get("id") or f"CSL-{i}", typ, names, dobs, countries, [src], x.get("start_date") or "",
+                   extra=clean(x.get("license_requirement") or x.get("remarks") or ""))
+        if en:
+            out.append(en)
+    return out, ""
+
+
+# ---------------------------------------------------------------- Switzerland SECO
+
+def parse_seco(data: bytes):
+    root = parse_xml(data)
+    published = root.get("date", "")
+    progs = {}
+    for sp in root.iter("sanctions-program"):
+        key = next((clean(k.text) for k in sp.iter("program-key") if k.get("lang") == "eng"), "")
+        for ss in sp.iter("sanctions-set"):
+            progs[ss.get("ssid")] = key
+    out = []
+    for tgt in root.iter("target"):
+        kind = next((c.tag for c in tgt if c.tag in ("individual", "entity", "object")), "entity")
+        typ = {"individual": "P", "entity": "E"}.get(kind, "V")
+        names, dobs, countries = [], [], []
+        for ident in tgt.iter("identity"):
+            for nm in ident.iter("name"):
+                parts = sorted(nm.findall("name-part"), key=lambda p: int(p.get("order", "0")))
+                vals = [t(p, "value") for p in parts]
+                names.append(" ".join(v for v in vals if v))
+                for k, p in enumerate(parts):
+                    for sv in p.findall("spelling-variant"):
+                        alt = vals[:k] + [clean(sv.text)] + vals[k + 1:]
+                        names.append(" ".join(v for v in alt if v))
+            for d in ident.iter("day-month-year"):
+                y, m, dd = d.get("year"), d.get("month"), d.get("day")
+                if y:
+                    dobs.append("-".join(x.zfill(2) for x in (y, m, dd) if x))
+            for n in ident.iter("nationality"):
+                c = n.find("country")
+                if c is not None and clean(c.text):
+                    countries.append(clean(c.text))
+        sset = t(tgt, "sanctions-set-id")
+        en = entry(f"CH-{tgt.get('ssid')}", typ, names[:40], dobs, countries, [progs.get(sset, "SECO")])
+        if en:
+            out.append(en)
+    return out, normalize_date(published)
+
+
+# ---------------------------------------------------------------- Canada SEMA
+
+def parse_ca(data: bytes):
+    root = parse_xml(data)
+    out = []
+    for i, r in enumerate(root.iter("record")):
+        g = lambda tag: t(r, tag)
+        ent = g("EntityOrShip-EntiteOuNavire")
+        last, given = g("LastName-NomDeFamille"), g("GivenName-Prenom")
+        typ = "E" if ent else "P"
+        if ent and g("ShipIMONumber-NumeroOMIDuNavire"):
+            typ = "V"
+        names = [ent] if ent else [f"{given} {last}"]
+        names += [a for a in re.split(r"[;,]|\bor\b", g("Aliases-Alias")) if len(clean(a)) > 2]
+        en = entry(f"CA-{g('Schedule-Annexe')}-{g('Item-NumeroDarticle')}-{i}", typ, names,
+                   [g("DateOfBirthOrShipBuildDate-DateDeNaissanceOuDateDeConstructionDuNavire")], [],
+                   [f"Canada SEMA: {g('Country-Pays')}"], g("DateOfListing-DateDinscription"))
+        if en:
+            out.append(en)
+    return out, ""
+
+
+# ---------------------------------------------------------------- Australia DFAT
+
+def parse_dfat(data: bytes):
+    import openpyxl
+    wb = openpyxl.load_workbook(io.BytesIO(data), read_only=True, data_only=True)
+    ws = wb.worksheets[0]
+    rows = list(ws.iter_rows(values_only=True))
+    h = [clean(x).lower() for x in rows[0]]
+    ix = {k: h.index(k) for k in h}
+    groups: dict[str, dict] = {}
+    for r in rows[1:]:
+        get = lambda k: clean(r[ix[k]]) if k in ix and ix[k] < len(r) and r[ix[k]] is not None else ""
+        ref = re.match(r"\d+", get("reference"))
+        if not ref:
+            continue
+        g = groups.setdefault(ref.group(0), {"n": [], "d": [], "c": [], "p": [], "t": "E", "l": ""})
+        g["n"].append(get("name of individual or entity"))
+        if get("type").lower().startswith("indiv"):
+            g["t"] = "P"
+        elif get("type").lower().startswith("vess"):
+            g["t"] = "V"
+        g["d"] += [x for x in get("date of birth").split(",") if x.strip()]
+        g["c"] += [get("citizenship")]
+        g["p"] += [get("committees")]
+    out = []
+    for ref, g in groups.items():
+        en = entry(f"AU-{ref}", g["t"], g["n"], g["d"], g["c"], g["p"])
+        if en:
+            out.append(en)
+    return out, ""
+
+
+PARSERS = {"us_trade": parse_us_trade, "ch_seco": parse_seco, "ca_sema": parse_ca, "au_dfat": parse_dfat, "ofac_sdn": parse_ofac, "ofac_cons": parse_ofac, "un": parse_un, "eu": parse_eu, "uk": parse_uk, "uae": parse_uae}
 
 
 # ---------------------------------------------------------------- dates

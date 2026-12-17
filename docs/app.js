@@ -289,9 +289,10 @@
 
   function renderSources() {
     if (!META) return;
+    const dt = (x) => (x ? new Date(x).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" }) : "—");
     $("#src").innerHTML = Object.values(META.sources).map((s) => `<tr><td>${esc(s.label)}</td><td>${(s.count || 0).toLocaleString()}</td>
-      <td>${esc(s.published || "—")}</td><td>${esc((s.fetched_at || "").slice(0, 10) || "—")}</td>
-      <td>${esc(s.status || "—")}${s.error ? `<br><span class="muted small">${esc(s.error)}</span>` : ""}</td></tr>`).join("");
+      <td>${esc(s.published || "—")}</td><td>${dt(s.fetched_at)}</td>
+      <td>${s.status === "ok" ? "✓ current" : `<b>${esc(s.status || "—")}</b>`}${s.error ? `<br><span class="muted small">Last attempt ${dt(s.last_attempt)}: ${esc(s.error)}</span>` : ""}</td></tr>`).join("");
   }
 
   load().catch((e) => { $("#btn-check").textContent = "Could not load lists"; $("#lists-line").textContent = String(e); });
