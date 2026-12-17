@@ -1,0 +1,23 @@
+name: debug-eu
+on:
+  push:
+    paths: [".github/workflows/debug-eu.yml"]
+jobs:
+  d:
+    runs-on: ubuntu-latest
+    steps:
+      - shell: python
+        run: |
+          import requests, json
+          UA={"User-Agent":"Mozilla/5.0 (compatible; ClearCheck-MVP list updater)","Accept":"application/json, */*"}
+          def get(u):
+              try:
+                  r=requests.get(u,headers=UA,timeout=90); print("GET",u,r.status_code,r.headers.get("content-type"),len(r.content),r.url[:80]); return r
+              except Exception as e: print("ERR",u,str(e)[:150]); return None
+          for u in ["https://www.sanctionsmap.eu/api/v1/regime","https://www.sanctionsmap.eu/api/v1/data?lang=en","https://www.sanctionsmap.eu/api/v1/regime/1","https://sanctionsmap.eu/api/v1/regime",
+                    "https://data.europa.eu/api/hub/search/datasets/consolidated-list-of-persons-groups-and-entities-subject-to-eu-financial-sanctions",
+                    "https://webgate.ec.europa.eu/fsd/fsf/public/rss",
+                    "https://webgate.ec.europa.eu/fsd/fsf/public/files/xmlFullSanctionsList/content?token=dG9rZW4tMjAxNw",
+                    "https://webgate.ec.europa.eu/europeaid/fsd/fsf/public/files/xmlFullSanctionsList_1_1/content?token=dG9rZW4tMjAxNw"]:
+              r=get(u)
+              if r is not None: print("   ",r.text[:700].replace("\n"," "))
