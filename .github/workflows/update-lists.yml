@@ -1,7 +1,7 @@
 name: Update sanctions lists
 on:
   schedule:
-    - cron: "15 3 * * *"   # daily 03:15 UTC (07:15 Dubai)
+    - cron: "15 3,9,15,21 * * *"   # 4x daily (07:15 Dubai first); retries publishers that were down
   workflow_dispatch: {}
   push:
     paths: ["scripts/**", "data/manual/**", ".github/workflows/update-lists.yml"]

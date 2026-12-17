@@ -29,6 +29,10 @@
 
   const LEGAL = new Set(("llc fzco fze fz dmcc ltd limited inc incorporated corp corporation co company plc gmbh ag sa sarl srl bv nv " +
     "ooo zao oao pao ao jsc pjsc ojsc cjsc llp lp spa sas kft doo ad as oy ab est establishment " +
+    "aktsionernoe aktsionernoye aktsionernogo akcionernoe obshchestvo obschestvo obshestvo obshchestva tovarishchestvo " +
+    "zakrytoe zakrytoye otkrytoe otkrytoye publichnoe publichnoye nepublichnoe " +
+    "ogranichennoy ogranichennoi otvetstvennostyu otvetstvennostiu unitarnoe unitarnoye gosudarstvennoe predpriyatie fgup mup gup " +
+    "tov pp tdv ip chp " +
     "ооо зао оао пао ао").split(" "));
   // Particles and honorifics: ignored when aligning tokens.
   const PARTICLES = new Set("al el ul ad ar as at az ash bin ben ibn bint abd abu um umm de da di del van von der la le mr mrs ms dr sheikh shaikh".split(" "));
@@ -165,7 +169,7 @@
     // Every query token found in a longer listed name (Arab names often skip the father's name):
     // never lower than "possible match".
     // "Ramzan Kadyrov" vs "Ramzan Akhmatovich Kadyrov": patronymic / middle names missing in the query.
-    if (q.length >= 2 && queryCov >= 0.95 && candCov >= 0.5) s = Math.max(s, 0.85 + 0.07 * candCov);
+    if (q.length >= 2 && queryCov >= 0.95 && candCov >= 0.5) s = Math.max(s, 0.86 + 0.07 * candCov);
     // Long Arab names ("Hajjaj bin Fahd Hajjaj Muhammad Al-Ajmi") checked as first + last name only:
     // every query token is found and both the first and the last listed names match -> possible match.
     else if (q.length >= 2 && queryCov >= 0.9 && c.length >= 3) {

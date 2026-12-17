@@ -85,6 +85,23 @@
       const res = M.search(INDEX, input.name, opts);
       const pres = input.type === "P" ? M.search(PEPIDX, input.name, { ...opts, limit: 5 }) : { results: [] };
       const pep = pres.results.filter((x) => x.score >= PEP_MIN);
+      // Alias bridge: a strong PEP match carries the person's names in other scripts (Wikidata
+      // labels). Re-screen sanctions with them, so "Ким Чен Ын" finds the Latin "KIM Jong Un".
+      const seen = new Map(res.results.map((x) => [x.record.src + x.record.i, x]));
+      for (const pp of pep.filter((x) => x.score >= M.THRESHOLDS.red)) {
+        for (const alt of [...(pp.record.n || []), ...(pp.record.o || [])].slice(0, 6)) {
+          if (alt === input.name) continue;
+          for (const x of M.search(INDEX, alt, opts).results) {
+            const score = Math.min(x.score, pp.score);
+            const key = x.record.src + x.record.i, prev = seen.get(key);
+            if (!prev || prev.score < score) {
+              seen.set(key, { ...x, score, matchedName: `${x.matchedName} (via alias "${alt}" of the same person in Wikidata)` });
+            }
+          }
+        }
+      }
+      res.results = [...seen.values()].sort((a, b) => b.score - a.score).slice(0, 8);
+      res.verdict = res.results.length ? M.verdictFor(res.results[0].score) : "green";
       const pepLevel = !pep.length ? "" : pep[0].score >= M.THRESHOLDS.red ? "hit" : "possible";
       current = {
         id: reportId(), at: new Date().toISOString(), input, verdict: res.verdict,
@@ -172,9 +189,11 @@
   // ------------------------------------------------------------ decision
   document.querySelectorAll(".dec").forEach((b) => b.addEventListener("click", () => {
     const d = b.dataset.dec, rat = $("#rationale").value.trim();
-    if (d === "Proceed" && (current.verdict !== "green" || current.pepLevel) && rat.length < 10) {
-      $("#dec-err").textContent = current.verdict !== "green"
-        ? "Explain why this is a false positive (at least 10 characters) before proceeding."
+    const needs = d !== "Proceed" || current.verdict !== "green" || current.pepLevel;
+    if (needs && rat.length < 10) {
+      $("#dec-err").textContent = d === "Reject" ? "Record the reason for rejection (at least 10 characters)."
+        : d === "Escalate" ? "Record what needs review and by whom (at least 10 characters)."
+        : current.verdict !== "green" ? "Explain why this is a false positive (at least 10 characters) before proceeding."
         : "PEP: record the enhanced due diligence done (at least 10 characters) before proceeding.";
       return;
     }

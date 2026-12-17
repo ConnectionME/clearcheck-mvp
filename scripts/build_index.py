@@ -513,6 +513,8 @@ def fetch(url: str) -> bytes:
         try:
             r = requests.get(url, headers={"User-Agent": UA, "Accept": "*/*"}, timeout=180)
             r.raise_for_status()
+            if "sorry." in r.url or (r.content[:200].lstrip().lower().startswith((b"<!doctype html", b"<html")) and not url.endswith("p=2")):
+                raise RuntimeError(f"publisher returned an HTML page instead of data ({r.url}); site unavailable")
             return r.content
         except Exception:
             if attempt == 3:
