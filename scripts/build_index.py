@@ -209,7 +209,50 @@ def parse_un(data: bytes):
 
 # ---------------------------------------------------------------- EU
 
+EU_MAP_API = "https://www.sanctionsmap.eu/api/v1/regime"
+
+
+def fetch_eu_map() -> bytes:
+    """Fallback when the EC FSF server (webgate) is down: the EU Sanctions Map,
+    the Council/Commission's official site, publishes the same FSD persons and
+    entities per regime (names and aliases; no birth dates)."""
+    regimes = json.loads(fetch(EU_MAP_API))["data"]
+    members: dict[str, dict] = {}
+    for rg in regimes:
+        if not (rg.get("has_fsd_members") or rg.get("has_members")):
+            continue
+        det = json.loads(fetch(f"{EU_MAP_API}/{rg['id']}"))["data"]
+        for ms in det.get("measures", {}).get("data", []):
+            for ls in ms.get("lists", {}).get("data", []):
+                for m in ls.get("members", {}).get("data", []):
+                    d = m.get("data") or {}
+                    if not d.get("name"):
+                        continue
+                    key = str(d.get("FSD_ID") or d["name"])
+                    cur = members.setdefault(key, {**d, "programmes": set()})
+                    cur["programmes"].add(d.get("programme") or ",".join(rg.get("programme") or []))
+    out = [{**v, "programmes": sorted(x for x in v["programmes"] if x)} for v in members.values()]
+    return json.dumps({"sanctionsmap": out}).encode()
+
+
+def parse_eu_map(obj):
+    out, latest = [], 0
+    for d in obj["sanctionsmap"]:
+        parts = [p.strip() for p in d["name"].split(",") if p.strip()]
+        names = parts + ([" ".join(parts)] if len(parts) == 2 else [])
+        typ = "P" if d.get("type") == "P" else "E"
+        cd = d.get("creation_date") or 0
+        latest = max(latest, cd)
+        listed = dt.datetime.fromtimestamp(cd, dt.timezone.utc).date().isoformat() if cd else ""
+        en = entry(f"EU-{d.get('FSD_ID') or ''}", typ, names, [], [], d.get("programmes") or [], listed)
+        if en:
+            out.append(en)
+    return out, ""
+
+
 def parse_eu(data: bytes):
+    if data[:20].lstrip().startswith(b'{"sanctionsmap"'):
+        return parse_eu_map(json.loads(data))
     root = parse_xml(data)
     published = root.get("generationDate", "")
     out = []
@@ -676,6 +719,12 @@ def fetch_source(key: str):
                 print(f"  uae: site unreachable, using manual file {manual[-1].name}")
                 return manual[-1].read_bytes(), f"manual:{manual[-1].name}"
             raise
+    if key == "eu":
+        try:
+            return fetch(cfg["url"]), cfg["url"]
+        except Exception as ex:
+            print(f"  eu: FSF server failed ({ex}); using EU Sanctions Map API")
+            return fetch_eu_map(), "https://www.sanctionsmap.eu/ (fallback: EC FSF server unavailable)"
     return fetch(cfg["url"]), cfg["url"]
 
 
