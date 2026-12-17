@@ -71,14 +71,13 @@ def q_holders(positions: list[str]) -> str:
 }}"""
 
 
-def q_holders_focus(positions: list[str]) -> str:
-    """Focus countries: holders of national positions, dated or not (dead before CUTOFF dropped later)."""
-    vals = " ".join(f"wd:{p}" for p in positions)
-    cvals = " ".join(f"wd:{c}" for c in FOCUS)
-    return f"""SELECT DISTINCT ?p ?posl WHERE {{
-  VALUES ?pos {{ {vals} }}
-  VALUES ?j {{ {cvals} }}
-  ?pos wdt:P1001|wdt:P17 ?j .
+def q_holders_focus(country: str) -> str:
+    """Focus country: holders of its national positions of any PEP class, dated or not."""
+    cls = " ".join(f"wd:{c}" for c in CLASSES)
+    return f"""SELECT DISTINCT ?p ?posl ?cls WHERE {{
+  VALUES ?cls {{ {cls} }}
+  ?pos wdt:P1001|wdt:P17 wd:{country} .
+  ?pos wdt:P31?/wdt:P279* ?cls .
   ?p p:P39 ?st . ?st ps:P39 ?pos .
   OPTIONAL {{ ?st pq:P582 ?end }}
   FILTER(!BOUND(?end) || ?end >= "{CUTOFF}"^^xsd:dateTime)
@@ -149,16 +148,30 @@ def main():
         print(f"[{role}] {len(pos)} positions", flush=True)
         for i in range(0, len(pos), 60):
             res = sparql(q_holders(pos[i:i + 60]))
-            res2 = sparql(q_holders_focus(pos[i:i + 60]))
-            if res is None or res2 is None:
+            if res is None:
                 failed += 1
-            for b in (res or []) + (res2 or []):
+            for b in (res or []):
                 qid = v(b, "p").rsplit("/", 1)[-1]
                 pl = v(b, "posl")
                 if any(w in pl.lower() for w in ("mayor", "burgomaster", "alcalde", "municipal", "city ", "district", "county", "provincial", "regional")):
                     continue
                 roles.setdefault(qid, set()).add(f"{role}: {pl}" if pl and pl.lower() != role.lower() else role)
         print(f"   holders so far: {len(roles)}", flush=True)
+    for c in FOCUS:
+        res = sparql(q_holders_focus(c))
+        if res is None:
+            failed += 1
+            print(f"[focus {c}] failed", flush=True)
+            continue
+        n0 = len(roles)
+        for b in res:
+            qid = v(b, "p").rsplit("/", 1)[-1]
+            role = CLASSES.get(v(b, "cls").rsplit("/", 1)[-1], "Public office")
+            pl = v(b, "posl")
+            if any(w in pl.lower() for w in ("mayor", "burgomaster", "municipal", "city ", "district", "county")):
+                continue
+            roles.setdefault(qid, set()).add(f"{role}: {pl}" if pl and pl.lower() != role.lower() else role)
+        print(f"[focus {c}] {len(res)} rows, +{len(roles) - n0} new holders", flush=True)
     qids = list(roles)
     for i in range(0, len(qids), 300):
         res = sparql(q_details(qids[i:i + 300]))
