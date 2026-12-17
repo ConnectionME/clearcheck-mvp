@@ -1,12 +1,12 @@
 {
- "built_at": "2026-12-17T08:52:47+00:00",
+ "built_at": "2026-12-17T08:58:15+00:00",
  "sources": {
   "ofac_sdn": {
    "label": "OFAC SDN (USA)",
    "url": "https://sanctionslistservice.ofac.treas.gov/api/PublicationPreview/exports/SDN.XML",
    "count": 19618,
    "published": "2026-12-16",
-   "fetched_at": "2026-12-17T08:52:47+00:00",
+   "fetched_at": "2026-12-17T08:58:15+00:00",
    "status": "ok"
   },
   "ofac_cons": {
@@ -14,7 +14,7 @@
    "url": "https://sanctionslistservice.ofac.treas.gov/api/PublicationPreview/exports/CONSOLIDATED.XML",
    "count": 486,
    "published": "2026-11-04",
-   "fetched_at": "2026-12-17T08:52:47+00:00",
+   "fetched_at": "2026-12-17T08:58:15+00:00",
    "status": "ok"
   },
   "un": {
@@ -22,7 +22,7 @@
    "url": "https://scsanctions.un.org/resources/xml/en/consolidated.xml",
    "count": 1008,
    "published": "2026-12-17",
-   "fetched_at": "2026-12-17T08:52:47+00:00",
+   "fetched_at": "2026-12-17T08:58:15+00:00",
    "status": "ok"
   },
   "eu": {
@@ -33,14 +33,46 @@
    "fetched_at": "2026-12-16T22:11:25+00:00",
    "status": "stale",
    "error": "RuntimeError: publisher returned an HTML page instead of data (https://sorry.ec.europa.eu/); site unavailable",
-   "last_attempt": "2026-12-17T08:52:47+00:00"
+   "last_attempt": "2026-12-17T08:58:15+00:00"
   },
   "uk": {
    "label": "UK Sanctions List (FCDO)",
    "url": "https://sanctionslist.fcdo.gov.uk/docs/UK-Sanctions-List.csv",
    "count": 6479,
    "published": "2026-12-16",
-   "fetched_at": "2026-12-17T08:52:47+00:00",
+   "fetched_at": "2026-12-17T08:58:15+00:00",
+   "status": "ok"
+  },
+  "us_trade": {
+   "label": "US export control lists (BIS Entity, Denied Persons, Unverified, MEU; State Dept.)",
+   "url": "https://data.trade.gov/downloadable_consolidated_screening_list/v1/consolidated.json",
+   "count": 6218,
+   "published": "",
+   "fetched_at": "2026-12-17T08:58:15+00:00",
+   "status": "ok"
+  },
+  "ch_seco": {
+   "label": "Switzerland SECO sanctions",
+   "url": "https://www.sesam.search.admin.ch/sesam-search-web/pages/downloadXmlGesamtliste.xhtml?lang=en&action=downloadXmlGesamtlisteAction",
+   "count": 19321,
+   "published": "2026-12-12",
+   "fetched_at": "2026-12-17T08:58:15+00:00",
+   "status": "ok"
+  },
+  "ca_sema": {
+   "label": "Canada Consolidated Autonomous Sanctions",
+   "url": "https://www.international.gc.ca/world-monde/assets/office_docs/international_relations-relations_internationales/sanctions/sema-lmes.xml",
+   "count": 5830,
+   "published": "",
+   "fetched_at": "2026-12-17T08:58:15+00:00",
+   "status": "ok"
+  },
+  "au_dfat": {
+   "label": "Australia DFAT Consolidated List",
+   "url": "https://www.dfat.gov.au/sites/default/files/Australian_Sanctions_Consolidated_List.xlsx",
+   "count": 4024,
+   "published": "",
+   "fetched_at": "2026-12-17T08:58:15+00:00",
    "status": "ok"
   },
   "uae": {
@@ -48,7 +80,7 @@
    "url": "https://www.uaeiec.gov.ae/API/Upload/DownloadFile?FileID=b60dd6ac-8ac3-4d0b-806a-377a571130e7",
    "count": 311,
    "published": "",
-   "fetched_at": "2026-12-17T08:52:47+00:00",
+   "fetched_at": "2026-12-17T08:58:15+00:00",
    "status": "ok"
   },
   "pep": {
