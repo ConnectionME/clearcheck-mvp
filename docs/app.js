@@ -19,7 +19,7 @@
     yellow: { big: "Possible match", sub: "A similar name is listed. Review the records below and decide, or escalate." },
     red: { big: "Likely match", sub: "A listed name matches closely. Do not proceed without review." },
   };
-  const TYPE = { P: "Individual", E: "Entity", V: "Vessel", A: "Aircraft" };
+  const TYPE = { P: "Individual", E: "Entity", V: "Vessel", A: "Aircraft", U: "Type not stated" };
 
   function show(v) {
     document.querySelectorAll(".view").forEach((x) => x.classList.add("hidden"));

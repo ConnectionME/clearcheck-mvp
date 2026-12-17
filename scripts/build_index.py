@@ -517,7 +517,7 @@ def parse_us_trade(data: bytes):
             continue
         short = re.search(r"\(([A-Z]+)\)", src)
         typ_raw = clean(x.get("type")).lower()
-        typ = "P" if typ_raw == "individual" else "V" if typ_raw == "vessel" else "E"
+        typ = "P" if typ_raw == "individual" else "V" if typ_raw == "vessel" else "E" if typ_raw == "entity" else "U"
         names = [x.get("name")] + list(x.get("alt_names") or [])
         dobs = []
         for dd in (x.get("dates_of_birth") or "").split(";") if isinstance(x.get("dates_of_birth"), str) else (x.get("dates_of_birth") or []):

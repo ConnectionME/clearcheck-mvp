@@ -233,7 +233,7 @@
     const out = [];
     for (const it of index) {
       const r = it.r;
-      if (opts.type === "P" && r.t !== "P") continue;
+      if (opts.type === "P" && r.t !== "P" && r.t !== "U") continue; // U = type not given by the list
       if (opts.type === "E" && r.t === "P") continue;
       let hit = false;
       for (const f of qFirst) if (it.firsts.has(f)) { hit = true; break; }
