@@ -1,0 +1,12 @@
+name: debug-eu
+on:
+  push:
+    paths: [".github/workflows/debug-eu.yml"]
+jobs:
+  d:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          for u in "https://webgate.ec.europa.eu/fsd/fsf/public/files/xmlFullSanctionsList_1_1/content?token=dG9rZW4tMjAxNw" "https://webgate.ec.europa.eu/fsd/fsf/public/files/csvFullSanctionsList_1_1/content?token=dG9rZW4tMjAxNw" "https://webgate.ec.europa.eu/fsd/fsf/public/files/xmlFullSanctionsList/content?token=dG9rZW4tMjAxNw"; do
+            echo "=== $u"; curl -sSL -A "Mozilla/5.0" -o f.bin -w "%{http_code} %{content_type} %{size_download} %{url_effective}\n" "$u"; head -c 600 f.bin; echo; grep -c "<sanctionEntity" f.bin || true
+          done
