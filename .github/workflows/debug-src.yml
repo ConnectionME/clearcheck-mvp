@@ -1,0 +1,34 @@
+name: debug-src
+on:
+  push:
+    paths: [".github/workflows/debug-src.yml"]
+jobs:
+  d:
+    runs-on: ubuntu-latest
+    steps:
+      - run: pip install requests lxml openpyxl
+      - shell: python
+        run: |
+          import requests, json, re, io
+          UA={"User-Agent":"Mozilla/5.0 (compatible; ClearCheck-MVP list updater)"}
+          def get(u, **kw):
+              try:
+                  r=requests.get(u,headers=UA,timeout=120,**kw); print("GET",u,r.status_code,r.headers.get("content-type"),len(r.content)); return r
+              except Exception as e: print("ERR",u,e); return None
+          r=get("https://api.trade.gov/static/consolidated_screening_list/consolidated.json")
+          if r is not None and r.ok:
+              d=r.json(); print("CSL keys",list(d)[:10]); res=d.get("results",d)
+              print("CSL n",len(res)); import collections; print(collections.Counter(x.get("source") for x in res))
+              print(json.dumps(res[0])[:800])
+          r=get("https://www.sesam.search.admin.ch/sesam-search-web/pages/downloadXmlGesamtliste.xhtml?lang=en&action=downloadXmlGesamtlisteAction")
+          if r is not None: print(r.content[:1500].decode("utf8","replace"))
+          r=get("https://www.international.gc.ca/world-monde/assets/office_docs/international_relations-relations_internationales/sanctions/sema-lmes.xml")
+          if r is not None: print(r.content[:1500].decode("utf8","replace"))
+          r=get("https://www.dfat.gov.au/international-relations/security/sanctions/consolidated-list")
+          if r is not None:
+              for m in set(re.findall(r'href="([^"]+\.xlsx[^"]*)"',r.text)): print("DFAT LINK",m)
+          for u in ["https://api-drs.nsdc.gov.ua/","https://api-drs.nsdc.gov.ua/api","https://api-drs.nsdc.gov.ua/docs","https://drs.nsdc.gov.ua/"]:
+              r=get(u)
+              if r is not None: print(r.text[:1200])
+          r=get("https://apigwext.worldbank.org/dvsvc/v1.0/json/APPLICATION/ADOBE_EXPRNCE_MGR/FIRM/SANCTIONED_FIRM")
+          if r is not None: print(r.text[:800])
