@@ -33,6 +33,11 @@ CLASSES = {
     "Q132050": "Governor",
 }
 GCC = ["Q878", "Q851", "Q846", "Q817", "Q398", "Q842"]  # UAE, KSA, Qatar, Kuwait, Bahrain, Oman
+# Former USSR states (all post-1991, so any holder of their offices is recent). Wikidata often
+# records these terms without dates, so for these countries undated statements are accepted.
+FSU = ["Q159", "Q212", "Q184", "Q217", "Q232", "Q265", "Q813", "Q863", "Q874",
+       "Q227", "Q399", "Q230", "Q37", "Q211", "Q191"]
+FOCUS = FSU + GCC
 
 PERSON_FIELDS = """
   OPTIONAL { ?p rdfs:label ?en FILTER(LANG(?en)="en") }
@@ -62,6 +67,21 @@ def q_holders(positions: list[str]) -> str:
   OPTIONAL {{ ?st pq:P580 ?start }}
   # Held the office in 2010 or later: ended 2010+, or started 1995+ with no end recorded.
   FILTER((BOUND(?end) && ?end >= "{CUTOFF}"^^xsd:dateTime) || (!BOUND(?end) && BOUND(?start) && ?start >= "1995-01-01"^^xsd:dateTime))
+  OPTIONAL {{ ?pos rdfs:label ?posl FILTER(LANG(?posl)="en") }}
+}}"""
+
+
+def q_holders_focus(positions: list[str]) -> str:
+    """Focus countries: holders of national positions, dated or not (dead before CUTOFF dropped later)."""
+    vals = " ".join(f"wd:{p}" for p in positions)
+    cvals = " ".join(f"wd:{c}" for c in FOCUS)
+    return f"""SELECT DISTINCT ?p ?posl WHERE {{
+  VALUES ?pos {{ {vals} }}
+  VALUES ?j {{ {cvals} }}
+  ?pos wdt:P1001|wdt:P17 ?j .
+  ?p p:P39 ?st . ?st ps:P39 ?pos .
+  OPTIONAL {{ ?st pq:P582 ?end }}
+  FILTER(!BOUND(?end) || ?end >= "{CUTOFF}"^^xsd:dateTime)
   OPTIONAL {{ ?pos rdfs:label ?posl FILTER(LANG(?posl)="en") }}
 }}"""
 
@@ -129,10 +149,10 @@ def main():
         print(f"[{role}] {len(pos)} positions", flush=True)
         for i in range(0, len(pos), 60):
             res = sparql(q_holders(pos[i:i + 60]))
-            if res is None:
+            res2 = sparql(q_holders_focus(pos[i:i + 60]))
+            if res is None or res2 is None:
                 failed += 1
-                continue
-            for b in res:
+            for b in (res or []) + (res2 or []):
                 qid = v(b, "p").rsplit("/", 1)[-1]
                 pl = v(b, "posl")
                 if any(w in pl.lower() for w in ("mayor", "burgomaster", "alcalde", "municipal", "city ", "district", "county", "provincial", "regional")):
