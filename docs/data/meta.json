@@ -1,84 +1,104 @@
 {
- "built_at": "2026-12-18T18:45:08+00:00",
+ "built_at": "2026-12-18T19:04:56+00:00",
  "sources": {
   "ofac_sdn": {
    "label": "OFAC SDN (USA)",
    "url": "https://sanctionslistservice.ofac.treas.gov/api/PublicationPreview/exports/SDN.XML",
-   "count": 19617,
-   "published": "2026-12-17",
-   "fetched_at": "2026-12-18T09:33:46+00:00",
+   "count": 19635,
+   "publisher": "US Treasury, OFAC",
+   "licence": "Public domain (US Government work)",
+   "published": "2026-12-18",
+   "fetched_at": "2026-12-18T19:04:56+00:00",
    "status": "ok"
   },
   "ofac_cons": {
    "label": "OFAC Consolidated non-SDN (USA)",
    "url": "https://sanctionslistservice.ofac.treas.gov/api/PublicationPreview/exports/CONSOLIDATED.XML",
    "count": 486,
+   "publisher": "US Treasury, OFAC",
+   "licence": "Public domain (US Government work)",
    "published": "2026-11-04",
-   "fetched_at": "2026-12-18T09:33:46+00:00",
+   "fetched_at": "2026-12-18T19:04:56+00:00",
    "status": "ok"
   },
   "un": {
    "label": "UN Security Council Consolidated List",
    "url": "https://scsanctions.un.org/resources/xml/en/consolidated.xml",
    "count": 1008,
+   "publisher": "United Nations Security Council",
+   "licence": "Official publication",
    "published": "2026-12-18",
-   "fetched_at": "2026-12-18T09:33:46+00:00",
+   "fetched_at": "2026-12-18T19:04:56+00:00",
    "status": "ok"
   },
   "eu": {
    "label": "EU Consolidated Financial Sanctions",
    "url": "https://www.sanctionsmap.eu/ (fallback: EC FSF server unavailable)",
    "count": 6210,
+   "publisher": "European Commission",
+   "licence": "Official publication, reuse permitted (Decision 2011/833/EU)",
    "published": "",
-   "fetched_at": "2026-12-18T09:33:46+00:00",
+   "fetched_at": "2026-12-18T19:04:56+00:00",
    "status": "ok"
   },
   "uk": {
    "label": "UK Sanctions List (FCDO)",
    "url": "https://sanctionslist.fcdo.gov.uk/docs/UK-Sanctions-List.csv",
    "count": 6479,
+   "publisher": "UK Foreign, Commonwealth & Development Office",
+   "licence": "Open Government Licence v3.0",
    "published": "2026-12-17",
-   "fetched_at": "2026-12-18T09:33:46+00:00",
+   "fetched_at": "2026-12-18T19:04:56+00:00",
    "status": "ok"
   },
   "us_trade": {
    "label": "US export control lists (BIS Entity, Denied Persons, Unverified, MEU; State Dept.)",
    "url": "https://data.trade.gov/downloadable_consolidated_screening_list/v1/consolidated.json",
    "count": 6218,
+   "publisher": "US Department of Commerce, State Department",
+   "licence": "Public domain (US Government work)",
    "published": "",
-   "fetched_at": "2026-12-18T09:33:46+00:00",
+   "fetched_at": "2026-12-18T19:04:56+00:00",
    "status": "ok"
   },
   "ch_seco": {
    "label": "Switzerland SECO sanctions",
    "url": "https://www.sesam.search.admin.ch/sesam-search-web/pages/downloadXmlGesamtliste.xhtml?lang=en&action=downloadXmlGesamtlisteAction",
    "count": 19321,
+   "publisher": "Swiss State Secretariat for Economic Affairs (SECO)",
+   "licence": "Official publication",
    "published": "2026-12-12",
-   "fetched_at": "2026-12-18T09:33:46+00:00",
+   "fetched_at": "2026-12-18T19:04:56+00:00",
    "status": "ok"
   },
   "ca_sema": {
    "label": "Canada Consolidated Autonomous Sanctions",
    "url": "https://www.international.gc.ca/world-monde/assets/office_docs/international_relations-relations_internationales/sanctions/sema-lmes.xml",
    "count": 5830,
+   "publisher": "Global Affairs Canada",
+   "licence": "Open Government Licence - Canada",
    "published": "",
-   "fetched_at": "2026-12-18T09:33:46+00:00",
+   "fetched_at": "2026-12-18T19:04:56+00:00",
    "status": "ok"
   },
   "au_dfat": {
    "label": "Australia DFAT Consolidated List",
    "url": "https://www.dfat.gov.au/sites/default/files/Australian_Sanctions_Consolidated_List.xlsx",
    "count": 4024,
+   "publisher": "Australian Department of Foreign Affairs and Trade",
+   "licence": "Official publication",
    "published": "",
-   "fetched_at": "2026-12-18T09:33:46+00:00",
+   "fetched_at": "2026-12-18T19:04:56+00:00",
    "status": "ok"
   },
   "uae": {
    "label": "UAE Local Terrorist List (EOCN)",
    "url": "https://www.uaeiec.gov.ae/API/Upload/DownloadFile?FileID=b60dd6ac-8ac3-4d0b-806a-377a571130e7",
    "count": 311,
+   "publisher": "UAE Executive Office for Control & Non-Proliferation",
+   "licence": "Official publication",
    "published": "",
-   "fetched_at": "2026-12-18T09:33:46+00:00",
+   "fetched_at": "2026-12-18T19:04:56+00:00",
    "status": "ok"
   },
   "qa_nctc": {
@@ -88,7 +108,7 @@
    "publisher": "National Counter Terrorism Committee, State of Qatar",
    "licence": "Official publication",
    "published": "2026-09-10",
-   "fetched_at": "2026-12-18T18:45:08+00:00",
+   "fetched_at": "2026-12-18T19:04:56+00:00",
    "status": "ok"
   },
   "mdb_debar": {
@@ -99,7 +119,7 @@
    "licence": "CC BY 4.0",
    "cap": "yellow",
    "published": "2026-12-03",
-   "fetched_at": "2026-12-18T18:45:08+00:00",
+   "fetched_at": "2026-12-18T19:04:56+00:00",
    "status": "ok"
   },
   "us_fincen": {
@@ -109,7 +129,7 @@
    "publisher": "US Treasury, FinCEN",
    "licence": "Public domain (US Government work)",
    "published": "",
-   "fetched_at": "2026-12-18T18:45:08+00:00",
+   "fetched_at": "2026-12-18T19:04:56+00:00",
    "status": "ok"
   },
   "pep": {
