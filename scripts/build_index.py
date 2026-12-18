@@ -8,6 +8,11 @@ Sources (all official, free to use):
   eu         EU Financial Sanctions Files (consolidated list)
   uk         UK Sanctions List (FCDO), the single UK list since 28 Jan 2026
   uae        UAE Local Terrorist List (EOCN / Executive Office for Control & Non-Proliferation)
+  qa_nctc    Qatar NCTC Unified Sanctions List, local (national) designations only
+  mdb_debar  Multilateral development banks: IDB sanctions + cross-debarments by World Bank,
+             ADB, EBRD, AfDB (IDB open data, CC BY 4.0)
+  us_fincen  FinCEN Section 311 / 9714 special measures (institutions of primary
+             money-laundering concern), public domain
 
 Each source is written to docs/data/<source>.json. If a download or parse fails, the
 previous file is kept and meta.json marks that source as stale, so one broken
@@ -89,7 +94,45 @@ SOURCES = {
         "url": "https://www.uaeiec.gov.ae/en-us/un-page?p=2",
         "file": "uae.xlsx",
     },
+    "qa_nctc": {
+        "label": "Qatar NCTC Unified Sanctions List (national designations)",
+        "url": "https://portal.moi.gov.qa/wps/portal/NCTC/sanctionlist/unifiedsanctionlist/",
+        "file": "qa_nctc.json",
+        "publisher": "National Counter Terrorism Committee, State of Qatar",
+    },
+    "mdb_debar": {
+        "label": "Development bank debarments (IDB + World Bank, ADB, EBRD, AfDB cross-debarments)",
+        "url": "https://data.iadb.org/datastore/dump/cd0bd9ac-18c6-44bc-8592-9be468c2efd9?bom=True&format=csv",
+        "file": "iadb.csv",
+        "publisher": "Inter-American Development Bank open data",
+        "licence": "CC BY 4.0",
+        "cap": "yellow",      # debarment is a risk indicator, not a sanction
+    },
+    "us_fincen": {
+        "label": "FinCEN Section 311 / 9714 special measures (USA)",
+        "url": "https://www.fincen.gov/resources/statutes-and-regulations/special-measures/",
+        "file": "fincen.html",
+        "publisher": "US Treasury, FinCEN",
+        "licence": "Public domain (US Government work)",
+    },
 }
+
+# Publisher and licence shown on the Sources page (defaults for the original sources).
+for _k, _pub, _lic in [
+    ("ofac_sdn", "US Treasury, OFAC", "Public domain (US Government work)"),
+    ("ofac_cons", "US Treasury, OFAC", "Public domain (US Government work)"),
+    ("un", "United Nations Security Council", "Official publication"),
+    ("eu", "European Commission", "Official publication, reuse permitted (Decision 2011/833/EU)"),
+    ("uk", "UK Foreign, Commonwealth & Development Office", "Open Government Licence v3.0"),
+    ("us_trade", "US Department of Commerce, State Department", "Public domain (US Government work)"),
+    ("ch_seco", "Swiss State Secretariat for Economic Affairs (SECO)", "Official publication"),
+    ("ca_sema", "Global Affairs Canada", "Open Government Licence - Canada"),
+    ("au_dfat", "Australian Department of Foreign Affairs and Trade", "Official publication"),
+    ("uae", "UAE Executive Office for Control & Non-Proliferation", "Official publication"),
+    ("qa_nctc", "National Counter Terrorism Committee, State of Qatar", "Official publication"),
+]:
+    SOURCES[_k].setdefault("publisher", _pub)
+    SOURCES[_k].setdefault("licence", _lic)
 
 
 # ---------------------------------------------------------------- helpers
@@ -671,7 +714,120 @@ def parse_dfat(data: bytes):
     return out, ""
 
 
-PARSERS = {"us_trade": parse_us_trade, "ch_seco": parse_seco, "ca_sema": parse_ca, "au_dfat": parse_dfat, "ofac_sdn": parse_ofac, "ofac_cons": parse_ofac, "un": parse_un, "eu": parse_eu, "uk": parse_uk, "uae": parse_uae}
+# ---------------------------------------------------------------- Qatar NCTC (local designations)
+
+QA_PORTLET_RE = re.compile(r"portletURL\s*=\s*'([^']+)'")
+
+
+def fetch_qa() -> tuple[bytes, str]:
+    """The NCTC page loads its table from its own JSON feed; we request the same feed
+    for the 'Local' designation regime (UN designations are covered by the UN list)."""
+    page = fetch(SOURCES["qa_nctc"]["url"], allow_html=True).decode("utf-8", "replace")
+    m = QA_PORTLET_RE.search(page)
+    if not m:
+        raise RuntimeError("NCTC page layout changed: data feed URL not found")
+    url = urljoin("https://portal.moi.gov.qa/", m.group(1)) + "?lang=en&name=&qid=&passport=&listType=1"
+    return fetch(url), SOURCES["qa_nctc"]["url"]
+
+
+def parse_qa(data: bytes):
+    d = json.loads(data)
+    if d.get("error") == "error":
+        raise RuntimeError("NCTC feed returned an error")
+    out, last = [], ""
+    for x in d.get("content", []):
+        if str(x.get("moiListType")) != "1":
+            continue
+        typ = "P" if str(x.get("typ")) == "1" else "E"
+        names = [x.get("fullNameEn"), x.get("fullNameAr")]
+        names += [a for a in re.split(r"[;\n]", clean(x.get("aliases"))) if len(clean(a)) > 2]
+        names = [re.sub(r"\s*\((?:fari|[^)]{0,6})\)\s*", " ", clean(n)) for n in names if n]
+        dobs = []
+        for part in clean(x.get("dobFormat")).split(";"):
+            m = re.search(r"(\d{1,2})/(\d{1,2})/(\d{4})", part) or re.search(r"(\d{4})", part)
+            if m and len(m.groups()) == 3:
+                dobs.append(f"{m.group(3)}-{m.group(2).zfill(2)}-{m.group(1).zfill(2)}")
+            elif m:
+                dobs.append(m.group(1))
+        des = x.get("designationDTO") or {}
+        basis = clean(des.get("legalBasisAr")) if re.search(r"[A-Za-z]", clean(des.get("legalBasisAr"))) else clean(des.get("legalBasisEn"))
+        listed = clean(x.get("listedOn"))
+        last = max(last, listed)
+        en = entry(f"QA-{x.get('referenceNumber') or x.get('dataId')}", typ, names, dobs, [x.get("nationality")],
+                   ["Qatar NCTC national list"], listed, extra=basis)
+        if en:
+            out.append(en)
+    return out, last
+
+
+# ---------------------------------------------------------------- Development-bank debarments (IDB open data)
+
+def parse_mdb(data: bytes):
+    rows = list(csv.DictReader(io.StringIO(data.decode("utf-8-sig"))))
+    today = dt.date.today().isoformat()
+    out, last = [], ""
+    for r in rows:
+        g = lambda k: clean(r.get(k))
+        end = g("To")
+        if end and not end.lower().startswith("ongoing") and end[:10] < today:
+            continue                      # debarment has expired
+        src = g("Source") or "IDB"
+        bank = src.replace(" cross debarment", "")
+        names = [g("Title")]
+        names += [a for a in re.split(r";|\ba\.?k\.?a\.?\b|\bf\.?k\.?a\.?\b", g("Other Name"), flags=re.I)
+                  if len(clean(a)) > 2 and "committee" not in a.lower() and "officer" not in a.lower()]
+        start = g("From")[:10]
+        last = max(last, start)
+        en = entry(f"MDB-{g('_id')}", "P" if g("Entity").lower().startswith("indiv") else "E", names, (),
+                   [g("Nationality"), g("Country")], [f"{bank} debarment" + (" (cross-debarment)" if "cross" in src.lower() else "")],
+                   start, extra=f"{g('Prohibited Practice')}; until {end or 'n/a'}")
+        if en:
+            out.append(en)
+    return out, last
+
+
+# ---------------------------------------------------------------- FinCEN 311 / 9714
+
+FINCEN_SKIP = re.compile(r"^(burma|democratic people|islamic republic of iran|nauru|ukraine|convertible virtual currency|mexican gambling)", re.I)
+
+
+def parse_fincen(data: bytes):
+    doc = html.fromstring(data)
+    table = next(doc.iter("table"), None)
+    if table is None:
+        raise RuntimeError("FinCEN page layout changed: table not found")
+    out = []
+    for tr in table.findall(".//tr"):
+        cells = [clean(c.text_content()) for c in tr.findall("./td")]
+        if len(cells) < 5 or not cells[0] or cells[0].startswith("*"):
+            continue
+        name = re.sub(r"\*+$", "", cells[0]).strip()
+        rescinded = cells[4]
+        if rescinded and rescinded != "---":
+            continue                      # special measure rescinded or finding withdrawn
+        if FINCEN_SKIP.match(name):
+            continue                      # jurisdictions and typologies, not counterparties
+        names = [name]
+        for inner in re.findall(r"\(([^)]+)\)", name):
+            if re.match(r"(includes|renamed)\s+", inner, re.I) or len(inner) >= 7:
+                names.append(re.sub(r"^(includes|renamed)\s+", "", inner, flags=re.I))
+        m = re.search(r"renamed\s+(\w[\w ]+)", name, re.I)
+        if m:
+            names.append(m.group(1))
+        base = re.sub(r"\s*\([^)]*\)", "", name)
+        if not re.match(r"instituci[oó]n de banca", base, re.I):   # generic legal form, not a name
+            names.append(base)
+        dates = re.findall(r"\d{1,2}/\d{1,2}/\d{4}", " ".join(cells[1:4]))
+        stage = "final rule" if cells[3] else "proposed rule / finding"
+        en = entry(f"FINCEN-{re.sub(r'[^A-Za-z0-9]+', '-', name)[:40]}", "E", names, (), (),
+                   ["FinCEN 311/9714 special measure"], normalize_date(dates[0]) if dates else "", extra=stage)
+        if en:
+            out.append(en)
+    return out, ""
+
+
+PARSERS = {"us_trade": parse_us_trade, "ch_seco": parse_seco, "ca_sema": parse_ca, "au_dfat": parse_dfat, "ofac_sdn": parse_ofac, "ofac_cons": parse_ofac, "un": parse_un, "eu": parse_eu, "uk": parse_uk, "uae": parse_uae,
+           "qa_nctc": parse_qa, "mdb_debar": parse_mdb, "us_fincen": parse_fincen}
 
 
 # ---------------------------------------------------------------- dates
@@ -692,14 +848,14 @@ def normalize_date(s: str) -> str:
 
 # ---------------------------------------------------------------- fetch
 
-def fetch(url: str) -> bytes:
+def fetch(url: str, allow_html: bool = False) -> bytes:
     import time
     import requests
     for attempt in range(4):
         try:
             r = requests.get(url, headers={"User-Agent": UA, "Accept": "*/*"}, timeout=180)
             r.raise_for_status()
-            if "sorry." in r.url or (r.content[:200].lstrip().lower().startswith((b"<!doctype html", b"<html")) and not url.endswith("p=2")):
+            if "sorry." in r.url or (r.content[:200].lstrip().lower().startswith((b"<!doctype html", b"<html")) and not (allow_html or url.endswith("p=2"))):
                 raise RuntimeError(f"publisher returned an HTML page instead of data ({r.url}); site unavailable")
             return r.content
         except Exception:
@@ -724,6 +880,10 @@ def fetch_source(key: str):
                 print(f"  uae: site unreachable, using manual file {manual[-1].name}")
                 return manual[-1].read_bytes(), f"manual:{manual[-1].name}"
             raise
+    if key == "qa_nctc":
+        return fetch_qa()
+    if key == "us_fincen":
+        return fetch(cfg["url"], allow_html=True), cfg["url"]
     if key == "eu":
         try:
             return fetch(cfg["url"]), cfg["url"]
@@ -774,6 +934,8 @@ def main():
             (OUT / f"{key}.json").write_text(json.dumps(entries, ensure_ascii=False, separators=(",", ":")))
             meta["sources"][key] = {
                 "label": cfg["label"], "url": url, "count": len(entries),
+                "publisher": cfg.get("publisher", ""), "licence": cfg.get("licence", ""),
+                **({"cap": cfg["cap"]} if cfg.get("cap") else {}),
                 "published": published, "fetched_at": now, "status": "ok",
             }
             print(f"  ok: {len(entries)} records, published {published or 'n/a'}")

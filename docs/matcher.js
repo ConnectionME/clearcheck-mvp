@@ -73,7 +73,8 @@
   }
 
   function tokens(name) {
-    const raw = translit(name).replace(/[^a-z0-9\s-]/g, " ").replace(/-/g, " ").split(/\s+/).filter(Boolean);
+    // Dotted abbreviations are one token: "S.R.L." == "SRL", "S.A. de C.V." == "SA de CV".
+    const raw = translit(name).replace(/\b(?:[a-z]\.){2,}/g, (m) => m.replace(/\./g, "")).replace(/[^a-z0-9\s-]/g, " ").replace(/-/g, " ").split(/\s+/).filter(Boolean);
     const toks = raw.filter((t) => !LEGAL.has(t) && !PARTICLES.has(t));
     let use = toks.length ? toks : raw;
     // Glued Arabic article: "Alketbi" == "Al Ketbi" == "Ketbi".

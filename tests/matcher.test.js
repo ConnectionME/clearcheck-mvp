@@ -39,6 +39,12 @@ const cases = [
   ["Nordic Star Shipping", "1006", "red"],
   ["Viktor Petrov", "1001", "yellow", { dob: "1990" }],
   ["Viktor Petrov", "1001", "red", { dob: "1971-03-14" }],
+  // added lists: Qatar NCTC national, development-bank debarments, FinCEN 311
+  ["Adil Abduh Uthman al-Dhubhani", "QA-QLDi.001", "red"],
+  ["عادل عبده عثمان الذبحاني", "QA-QLDi.001", "yellow"],
+  ["Consultora Tecnodinamica SRL", "MDB-90920", "red"],
+  ["Syrian Lebanese Commercial Bank", "FINCEN-Commercial-Bank-of-Syria-Includes-Syrian", "red"],
+  ["Halawi Exchange", "FINCEN-Halawi-Exchange-Co-", "red"],
   // negatives: must stay green
   ["John Smith", null, "green"],
   ["Viktor Ivanov", null, "green"],

@@ -101,7 +101,7 @@
         }
       }
       res.results = [...seen.values()].sort((a, b) => b.score - a.score).slice(0, 8);
-      res.verdict = res.results.length ? M.verdictFor(res.results[0].score) : "green";
+      res.verdict = res.results.reduce((v, x) => (RANK[verdictOf(x)] > RANK[v] ? verdictOf(x) : v), "green");
       const pepLevel = !pep.length ? "" : pep[0].score >= M.THRESHOLDS.red ? "hit" : "possible";
       current = {
         id: reportId(), at: new Date().toISOString(), input, verdict: res.verdict,
@@ -129,9 +129,19 @@
 
   // ------------------------------------------------------------ result
   function srcLabel(k) { return (META.sources[k] && META.sources[k].label) || k; }
+  // Where a hit came from: publisher, version of the list and link, for the report and CSV.
+  function srcVersion(k) { const s = META.sources[k] || {}; return s.published || (s.fetched_at || "").slice(0, 10); }
+  function srcLink(k) { const s = META.sources[k] || {}; return /^https?:/.test(s.url || "") ? s.url.split(" ")[0] : ""; }
+  // Some lists (e.g. development-bank debarments) are risk indicators, not sanctions: a match
+  // there is escalated for review (yellow) but never turns the result red on its own.
+  const RANK = { green: 0, yellow: 1, red: 2 };
+  function verdictOf(x) {
+    const v = M.verdictFor(x.score), cap = META.sources[x.record.src] && META.sources[x.record.src].cap;
+    return cap && RANK[v] > RANK[cap] ? cap : v;
+  }
 
   function candHtml(x, i, pep) {
-    const r = x.record, v = pep ? "pep" : M.verdictFor(x.score);
+    const r = x.record, v = pep ? "pep" : verdictOf(x);
     return `<li class="${v}" data-${pep ? "p" : "i"}="${i}"><span class="score">${Math.round(x.score * 100)}</span>
       <b>${esc(r.n[0])}</b>${r.o ? ` <span dir="auto">· ${esc(r.o[0])}</span>` : ""}<br>
       <span class="tag">${esc(srcLabel(r.src))}</span><span class="tag">${TYPE[r.t] || r.t}</span>
@@ -221,10 +231,12 @@
         <dt>Score</dt><dd>${Math.round(x.score * 100)} / 100 ${x.dobNote ? "(" + esc(x.dobNote) + ")" : ""}</dd>
         <dt>Matched name</dt><dd dir="auto">${esc(x.matchedName)}</dd>
         <dt>List</dt><dd>${esc(srcLabel(r.src))}</dd>
+        <dt>Source</dt><dd>${esc((META.sources[r.src] || {}).publisher || "—")}${srcLink(r.src) ? ` · <a href="${esc(srcLink(r.src))}" target="_blank" rel="noopener">official list</a>` : ""} · version ${esc(srcVersion(r.src) || "—")}</dd>
         <dt>List reference</dt><dd>${esc(r.i)}</dd>
         <dt>Type</dt><dd>${TYPE[r.t] || esc(r.t)}</dd>
         <dt>${isPep(r.src) ? "Public position" : "Programme / regime"}</dt><dd>${esc((r.p || []).join("; ")) || "—"}</dd>
         <dt>Listed on</dt><dd>${esc(r.l || "—")}</dd>
+        ${r.x ? `<dt>Details</dt><dd dir="auto">${esc(r.x)}</dd>` : ""}
         <dt>Date of birth</dt><dd>${esc((r.d || []).join("; ")) || "—"}</dd>
         <dt>Nationality</dt><dd>${esc((r.c || []).join("; ")) || "—"}</dd>
         <dt>All names (${names.length})</dt><dd dir="auto">${names.map(esc).join("<br>")}</dd>
@@ -292,7 +304,7 @@
       <div class="verdict ${c.verdict}"><b>${v.big}</b> — ${v.sub}</div>
       ${c.results.length ? `<table class="tbl"><thead><tr><th>Score</th><th>Listed name</th><th>List / ref</th><th>DOB · Nationality</th></tr></thead><tbody>
         ${c.results.map((x) => `<tr><td>${Math.round(x.score * 100)}</td><td dir="auto">${esc(x.record.n[0])}${x.matchedName !== x.record.n[0] ? `<br><span class="muted small">matched: ${esc(x.matchedName)}</span>` : ""}</td>
-        <td>${esc(srcLabel(x.record.src))}<br><span class="muted small">${esc(x.record.i)}</span></td>
+        <td>${esc(srcLabel(x.record.src))}<br><span class="muted small">${esc(x.record.i)} · list version ${esc((c.lists.find((l) => l.key === x.record.src) || {}).published || srcVersion(x.record.src) || "—")}</span></td>
         <td>${esc((x.record.d || []).slice(0, 2).join(", ") || "—")} · ${esc((x.record.c || []).slice(0, 2).join(", ") || "—")}</td></tr>`).join("")}
         </tbody></table>` : `<p>No listed record scored 70 or above.</p>`}
       <h2>PEP screening</h2>
@@ -339,11 +351,11 @@
     show("report");
   });
   $("#btn-export").addEventListener("click", () => {
-    const rows = [["report_id", "screened_at", "name", "type", "dob", "country", "client_ref", "user", "result", "top_score", "top_match", "top_list", "pep", "adverse_media", "decision", "rationale"]];
+    const rows = [["report_id", "screened_at", "name", "type", "dob", "country", "client_ref", "user", "result", "top_score", "top_match", "top_list", "top_list_version", "top_list_url", "pep", "adverse_media", "decision", "rationale"]];
     for (const c of getHistory()) {
       const t = c.results[0];
       rows.push([c.id, c.at, c.input.name, c.input.type, c.input.dob, c.input.country, c.input.ref, c.input.user, c.verdict,
-        t ? Math.round(t.score * 100) : "", t ? t.record.n[0] : "", t ? srcLabel(t.record.src) : "", c.pepLevel || "", c.media ? mediaSummary(c.media) : "Not checked", c.decision || "", c.rationale || ""]);
+        t ? Math.round(t.score * 100) : "", t ? t.record.n[0] : "", t ? srcLabel(t.record.src) : "", t ? srcVersion(t.record.src) : "", t ? srcLink(t.record.src) : "", c.pepLevel || "", c.media ? mediaSummary(c.media) : "Not checked", c.decision || "", c.rationale || ""]);
     }
     const csv = rows.map((r) => r.map((x) => `"${String(x == null ? "" : x).replace(/"/g, '""')}"`).join(",")).join("\r\n");
     const a = document.createElement("a");
@@ -355,7 +367,7 @@
   function renderSources() {
     if (!META) return;
     const dt = (x) => (x ? new Date(x).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" }) : "—");
-    $("#src").innerHTML = Object.values(META.sources).map((s) => `<tr><td>${esc(s.label)}</td><td>${(s.count || 0).toLocaleString()}</td>
+    $("#src").innerHTML = Object.values(META.sources).map((s) => `<tr><td>${esc(s.label)}${s.manual ? ` <span class="tag">uploaded file</span>` : ""}<br><span class="muted small">${esc(s.publisher || "")}${s.licence ? " · " + esc(s.licence) : ""}${/^https?:/.test(s.url || "") ? ` · <a href="${esc(s.url.split(" ")[0])}" target="_blank" rel="noopener">source</a>` : ""}</span></td><td>${(s.count || 0).toLocaleString()}</td>
       <td>${esc(s.published || "—")}</td><td>${dt(s.fetched_at)}</td>
       <td>${s.status === "ok" ? "✓ current" : `<b>${esc(s.status || "—")}</b>`}${s.error ? `<br><span class="muted small">Last attempt ${dt(s.last_attempt)}: ${esc(s.error)}</span>` : ""}</td></tr>`).join("");
   }

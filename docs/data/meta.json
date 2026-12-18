@@ -1,5 +1,5 @@
 {
- "built_at": "2026-12-18T09:33:46+00:00",
+ "built_at": "2026-12-18T18:45:08+00:00",
  "sources": {
   "ofac_sdn": {
    "label": "OFAC SDN (USA)",
@@ -79,6 +79,37 @@
    "count": 311,
    "published": "",
    "fetched_at": "2026-12-18T09:33:46+00:00",
+   "status": "ok"
+  },
+  "qa_nctc": {
+   "label": "Qatar NCTC Unified Sanctions List (national designations)",
+   "url": "https://portal.moi.gov.qa/wps/portal/NCTC/sanctionlist/unifiedsanctionlist/",
+   "count": 114,
+   "publisher": "National Counter Terrorism Committee, State of Qatar",
+   "licence": "Official publication",
+   "published": "2026-09-10",
+   "fetched_at": "2026-12-18T18:45:08+00:00",
+   "status": "ok"
+  },
+  "mdb_debar": {
+   "label": "Development bank debarments (IDB + World Bank, ADB, EBRD, AfDB cross-debarments)",
+   "url": "https://data.iadb.org/datastore/dump/cd0bd9ac-18c6-44bc-8592-9be468c2efd9?bom=True&format=csv",
+   "count": 1292,
+   "publisher": "Inter-American Development Bank open data",
+   "licence": "CC BY 4.0",
+   "cap": "yellow",
+   "published": "2026-12-03",
+   "fetched_at": "2026-12-18T18:45:08+00:00",
+   "status": "ok"
+  },
+  "us_fincen": {
+   "label": "FinCEN Section 311 / 9714 special measures (USA)",
+   "url": "https://www.fincen.gov/resources/statutes-and-regulations/special-measures/",
+   "count": 18,
+   "publisher": "US Treasury, FinCEN",
+   "licence": "Public domain (US Government work)",
+   "published": "",
+   "fetched_at": "2026-12-18T18:45:08+00:00",
    "status": "ok"
   },
   "pep": {
