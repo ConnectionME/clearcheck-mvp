@@ -4,6 +4,8 @@
 Covers living people (or died after CUTOFF) who held a public position of these kinds:
 head of state, head of government, minister, member of parliament, ambassador, judge,
 central bank governor, plus members of the GCC royal families.
+Wave 1 (former USSR incl. Central Asia): any national office, regional and capital heads,
+state-company executives. Everywhere: spouses, children and parents of PEPs.
 Output: docs/data/pep.json in the same record format as the sanctions lists.
 """
 from __future__ import annotations
@@ -82,6 +84,53 @@ def q_holders_focus(country: str) -> str:
   OPTIONAL {{ ?st pq:P582 ?end }}
   FILTER(!BOUND(?end) || ?end >= "{CUTOFF}"^^xsd:dateTime)
   OPTIONAL {{ ?pos rdfs:label ?posl FILTER(LANG(?posl)="en") }}
+}}"""
+
+
+HEAD_WORDS = ("governor", "head of", "mayor", "akim", "hokim", "khokim", "president", "chairman", "chair of",
+              "premier", "prime minister", "leader", "chief", "governor-general")
+REL = {"P26": "spouse", "P40": "child", "P22": "father", "P25": "mother"}
+
+
+def q_focus_wide(country: str) -> str:
+    """Wave 1 (deeper coverage) for a focus country: any national office, heads of first-level
+    regions and of the capital city. Dated after CUTOFF or undated."""
+    return f"""SELECT DISTINCT ?p ?posl ?lvl WHERE {{
+  {{ ?pos wdt:P1001 wd:{country} . BIND("n" AS ?lvl) }}
+  UNION {{ ?pos wdt:P17 wd:{country} . FILTER NOT EXISTS {{ ?pos wdt:P1001 ?anyj }} BIND("n" AS ?lvl) }}
+  UNION {{ ?j wdt:P31/wdt:P279* wd:Q10864048 ; wdt:P17 wd:{country} . ?pos wdt:P1001 ?j . BIND("r" AS ?lvl) }}
+  UNION {{ wd:{country} wdt:P36 ?j . ?pos wdt:P1001 ?j . BIND("r" AS ?lvl) }}
+  ?p p:P39 ?st . ?st ps:P39 ?pos .
+  OPTIONAL {{ ?st pq:P582 ?end }}
+  FILTER(!BOUND(?end) || ?end >= "{CUTOFF}"^^xsd:dateTime)
+  ?pos rdfs:label ?posl FILTER(LANG(?posl)="en")
+}}"""
+
+
+def q_soe(country: str) -> str:
+    """Wave 1: CEOs, chairpersons and directors of state-owned companies of a focus country."""
+    return f"""SELECT DISTINCT ?p ?orgl ?prop WHERE {{
+  {{ ?org wdt:P31/wdt:P279* wd:Q270791 ; wdt:P17 wd:{country} . }}
+  UNION {{ ?org wdt:P127 wd:{country} . }}
+  UNION {{ ?org wdt:P127 ?own . ?own wdt:P17 wd:{country} ; wdt:P31/wdt:P279* wd:Q327333 . }}
+  VALUES ?prop {{ p:P169 p:P488 p:P1037 }}
+  ?org ?prop ?st . ?st ps:P169|ps:P488|ps:P1037 ?p .
+  OPTIONAL {{ ?st pq:P582 ?end }}
+  FILTER(!BOUND(?end) || ?end >= "{CUTOFF}"^^xsd:dateTime)
+  ?org rdfs:label ?orgl FILTER(LANG(?orgl)="en")
+}}"""
+
+
+def q_relatives(qids: list[str]) -> str:
+    vals = " ".join(f"wd:{q}" for q in qids)
+    return f"""SELECT ?pep ?rel ?kind WHERE {{
+  VALUES ?pep {{ {vals} }}
+  {{ ?pep wdt:P26 ?rel . BIND("spouse" AS ?kind) }}
+  UNION {{ ?rel wdt:P26 ?pep . BIND("spouse" AS ?kind) }}
+  UNION {{ ?pep wdt:P40 ?rel . BIND("child" AS ?kind) }}
+  UNION {{ ?rel wdt:P22|wdt:P25 ?pep . BIND("child" AS ?kind) }}
+  UNION {{ ?pep wdt:P22 ?rel . BIND("father" AS ?kind) }}
+  UNION {{ ?pep wdt:P25 ?rel . BIND("mother" AS ?kind) }}
 }}"""
 
 
@@ -172,6 +221,30 @@ def main():
                 continue
             roles.setdefault(qid, set()).add(f"{role}: {pl}" if pl and pl.lower() != role.lower() else role)
         print(f"[focus {c}] {len(res)} rows, +{len(roles) - n0} new holders", flush=True)
+    for c in FSU:
+        n0 = len(roles)
+        res = sparql(q_focus_wide(c))
+        if res is None:
+            failed += 1
+        for b in (res or []):
+            pl = v(b, "posl")
+            low = pl.lower()
+            if v(b, "lvl") == "r":
+                if not any(w in low for w in HEAD_WORDS) or "deputy" in low:
+                    continue
+                role = "Regional head"
+            else:
+                if any(w in low for w in ("municipal", "city council", "district", "county", "village")):
+                    continue
+                role = "Public office"
+            roles.setdefault(v(b, "p").rsplit("/", 1)[-1], set()).add(f"{role}: {pl}")
+        res = sparql(q_soe(c))
+        if res is None:
+            failed += 1
+        for b in (res or []):
+            t = {"P169": "CEO", "P488": "Chair", "P1037": "Director"}.get(v(b, "prop").rsplit("/", 1)[-1], "Executive")
+            roles.setdefault(v(b, "p").rsplit("/", 1)[-1], set()).add(f"State company: {t}, {v(b, 'orgl')}")
+        print(f"[wave1 {c}] +{len(roles) - n0} new holders", flush=True)
     qids = list(roles)
     for i in range(0, len(qids), 300):
         res = sparql(q_details(qids[i:i + 300]))
@@ -186,6 +259,36 @@ def main():
     add(sparql(q_royals()) or [], "Royal family member (GCC)")
     print(f"[GCC royals] +{len(people) - n0} people; failed batches: {failed}")
 
+    # Level 7: family members (spouse, children, parents) of every PEP found above.
+    pep_ids = list(people)
+    rel_of: dict[str, set] = {}
+    for i in range(0, len(pep_ids), 400):
+        res = sparql(q_relatives(pep_ids[i:i + 400]))
+        if res is None:
+            failed += 1
+            continue
+        for b in res:
+            rq = v(b, "rel").rsplit("/", 1)[-1]
+            pq = v(b, "pep").rsplit("/", 1)[-1]
+            if rq in people or not rq.startswith("Q"):
+                continue
+            pe = people[pq]
+            who = sorted(pe["n"])[0] if pe["n"] else pq
+            rel_of.setdefault(rq, set()).add((v(b, "kind"), f"{v(b, 'kind').capitalize()} of {who} ({sorted(pe['p'])[0]})"))
+    rids = list(rel_of)
+    n0 = len(people)
+    for i in range(0, len(rids), 300):
+        res = sparql(q_details(rids[i:i + 300]))
+        if res is None:
+            failed += 1
+            continue
+        for b in res:
+            rq = v(b, "p").rsplit("/", 1)[-1]
+            for kind, txt in rel_of.get(rq, ()):
+                add([b], "Family member: " + txt)
+                people[rq]["r"] = kind
+    print(f"[relatives] +{len(people) - n0} family members; failed batches: {failed}", flush=True)
+
     out = []
     for e in people.values():
         names = sorted(e["n"]) or sorted(e["o"])
@@ -196,6 +299,7 @@ def main():
         if e["d"]: rec["d"] = sorted(e["d"])[:3]
         if e["c"]: rec["c"] = sorted(e["c"])[:3]
         rec["p"] = sorted(e["p"])[:2]
+        if e.get("r"): rec["r"] = e["r"]
         out.append(rec)
     if len(out) < 1000:
         raise SystemExit(f"only {len(out)} PEPs; refusing to overwrite")
@@ -205,7 +309,7 @@ def main():
     meta = json.loads(meta_p.read_text()) if meta_p.exists() else {"sources": {}}
     import datetime as dt
     now = dt.datetime.now(dt.timezone.utc).replace(microsecond=0).isoformat()
-    meta["sources"]["pep"] = {"label": "PEP (Wikidata, CC0)", "url": WDQS, "count": len(out),
+    meta["sources"]["pep"] = {"label": "PEP and family members (Wikidata, CC0)", "url": WDQS, "count": len(out),
                               "published": now[:10], "fetched_at": now, "status": "ok", "kind": "pep"}
     meta_p.write_text(json.dumps(meta, ensure_ascii=False, indent=1))
     print(f"done: {len(out)} PEPs")

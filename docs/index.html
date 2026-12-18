@@ -102,14 +102,16 @@
   </section>
 
   <section id="v-sources" class="view hidden">
-    <h1>Sources</h1>
+    <h1>Data sources</h1>
+    <p id="src-sum"></p>
     <table class="tbl"><thead><tr><th>List</th><th>Records</th><th>Source version date</th><th>Last successful download</th><th>Status</th></tr></thead>
       <tbody id="src"></tbody></table>
     <p class="muted small">Lists are downloaded from the official publishers 4 times a day (PEP weekly). A list marked "stale" failed to update; the previous version is used.</p>
   </section>
 </main>
-<footer class="no-print muted small">Pre-screening aid. Not legal advice. A green result means no close match was found in the lists above on the dates shown; PEP data covers public office holders listed in Wikidata; adverse media is a keyword news search, not a full investigation.</footer>
+<footer class="no-print muted small">Pre-screening aid. Not legal advice. A green result means no close match was found in the lists above on the dates shown; PEP data covers public office holders and their family members listed in Wikidata; adverse media is a keyword news search, not a full investigation.</footer>
 <script src="matcher.js"></script>
+<script src="sources.js"></script>
 <script src="media.js"></script>
 <script src="app.js"></script>
 </body>

@@ -1,7 +1,7 @@
 /* ClearCheck MVP app: loads lists, runs the matcher locally, records the decision, prints the report. */
 (function () {
   "use strict";
-  const M = window.CCMatcher, AM = window.CCMedia;
+  const M = window.CCMatcher, AM = window.CCMedia, SRC = window.CCSources;
   const $ = (s) => document.querySelector(s);
   const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const HKEY = "cc_history_v1", UKEY = "cc_user";
@@ -14,6 +14,13 @@
     possible: { big: "Possible PEP", sub: "A similar name belongs to a politically exposed person. Compare DOB and nationality." },
   };
 
+  // Top PEP record is a family member rather than the office holder.
+  function pepText(c) {
+    const t = PEP_TXT[c.pepLevel];
+    if (!t || !c.pep[0] || !c.pep[0].record.r) return t;
+    return { big: c.pepLevel === "hit" ? "PEP family member" : "Possible PEP family member",
+      sub: "The name matches a family member (" + c.pep[0].record.r + ") of a politically exposed person. Family members are treated as PEPs: apply enhanced due diligence or escalate." };
+  }
   const VERDICT = {
     green: { big: "No match found", sub: "No close match in the screened lists. You can proceed." },
     yellow: { big: "Possible match", sub: "A similar name is listed. Review the records below and decide, or escalate." },
@@ -62,7 +69,7 @@
     const btn = $("#btn-check");
     btn.disabled = false; btn.textContent = "Check";
     const ok = Object.values(META.sources).filter((s) => s.status === "ok").length;
-    $("#lists-line").innerHTML = `${recs.length.toLocaleString()} sanctioned records · PEPs loading… · ${ok}/${Object.keys(META.sources).length} lists current · updated ${esc((META.built_at || "").slice(0, 10))} · <a href="#" data-go="sources">details</a>`;
+    $("#lists-line").innerHTML = `${recs.length.toLocaleString()} sanctioned records · PEPs loading… · ${ok}/${Object.keys(META.sources).length} official sources current · updated ${ago(META.built_at)} · <a href="#" data-go="sources">see sources</a>`;
   }
 
   // ------------------------------------------------------------ search
@@ -124,22 +131,38 @@
     return "CC-" + d.toISOString().slice(0, 10).replace(/-/g, "") + "-" + Array.from(a, (b) => b.toString(16).padStart(2, "0")).join("").toUpperCase();
   }
   function snapshotLists() {
-    return Object.entries(META.sources).map(([k, s]) => ({ key: k, label: s.label, published: s.published || "", fetched: (s.fetched_at || "").slice(0, 10), count: s.count || 0, status: s.status }));
+    return Object.entries(META.sources).map(([k, s]) => ({ key: k, label: s.label, published: s.published || "", fetched: (s.fetched_at || "").slice(0, 10), count: s.count || 0, status: s.status, owner: SRC.info(k).owner }));
   }
 
   // ------------------------------------------------------------ result
   function srcLabel(k) { return (META.sources[k] && META.sources[k].label) || k; }
+  function srcDate(k) {
+    const s = META.sources[k] || {};
+    return s.published || (s.fetched_at || "").slice(0, 10) || "—";
+  }
+  function ago(iso) {
+    if (!iso) return "—";
+    const h = (Date.now() - new Date(iso).getTime()) / 36e5;
+    return h < 1 ? "less than 1 hour ago" : h < 48 ? Math.round(h) + " hours ago" : Math.round(h / 24) + " days ago";
+  }
+  function recLinkHtml(k, id) {
+    const l = SRC.recordLink(k, id);
+    if (!l) return "";
+    return l.exact ? `<a href="${esc(l.url)}" target="_blank" rel="noopener noreferrer">Open original record ↗</a>`
+      : `<a href="${esc(l.url)}" target="_blank" rel="noopener noreferrer">Publisher's search ↗</a> <span class="muted">(look up ref ${esc(id)})</span>`;
+  }
 
   function candHtml(x, i, pep) {
     const r = x.record, v = pep ? "pep" : M.verdictFor(x.score);
     return `<li class="${v}" data-${pep ? "p" : "i"}="${i}"><span class="score">${Math.round(x.score * 100)}</span>
       <b>${esc(r.n[0])}</b>${r.o ? ` <span dir="auto">· ${esc(r.o[0])}</span>` : ""}<br>
-      <span class="tag">${esc(srcLabel(r.src))}</span><span class="tag">${TYPE[r.t] || r.t}</span>
+      <span class="tag">${esc(srcLabel(r.src))}</span><span class="tag">${TYPE[r.t] || r.t}</span>${r.r ? `<span class="tag">Family member of PEP</span>` : ""}
       ${r.d ? `<span class="tag">DOB ${esc(r.d.slice(0, 2).join(", "))}</span>` : ""}
       ${r.c ? `<span class="tag">${esc(r.c.slice(0, 2).join(", "))}</span>` : ""}
       ${pep && r.p ? `<br><span class="small">${esc(r.p.slice(0, 2).join("; "))}</span>` : ""}
       ${x.matchedName !== r.n[0] ? `<br><span class="muted small">Matched name: <span dir="auto">${esc(x.matchedName)}</span></span>` : ""}
-      ${x.dobNote ? `<br><span class="muted small">${esc(x.dobNote)}</span>` : ""}</li>`;
+      ${x.dobNote ? `<br><span class="muted small">${esc(x.dobNote)}</span>` : ""}
+      <br><span class="muted small">Source: ${esc(SRC.info(r.src).owner)} · list version ${esc(srcDate(r.src))} · ref ${esc(r.i)}</span></li>`;
   }
 
   function renderResult() {
@@ -149,7 +172,7 @@
       <div class="sub small">"${esc(c.input.name)}" · ${c.lists.length} lists · ${c.ms} ms</div>`;
     $("#cand-title").textContent = c.results.length ? "Closest records (score 0–100)" : "No records scored above 70";
     $("#cands").innerHTML = c.results.map((x, i) => candHtml(x, i, false)).join("");
-    const pv = c.pepLevel && PEP_TXT[c.pepLevel];
+    const pv = c.pepLevel && pepText(c);
     $("#pep-box").classList.toggle("hidden", !pv);
     if (pv) {
       $("#pep-box").innerHTML = `<div class="verdict pep"><div class="big">${pv.big}</div><div class="sub">${pv.sub}</div></div>
@@ -220,10 +243,12 @@
       <dl class="kv">
         <dt>Score</dt><dd>${Math.round(x.score * 100)} / 100 ${x.dobNote ? "(" + esc(x.dobNote) + ")" : ""}</dd>
         <dt>Matched name</dt><dd dir="auto">${esc(x.matchedName)}</dd>
-        <dt>List</dt><dd>${esc(srcLabel(r.src))}</dd>
-        <dt>List reference</dt><dd>${esc(r.i)}</dd>
+        <dt>Source list</dt><dd>${esc(srcLabel(r.src))}</dd>
+        <dt>Published by</dt><dd>${esc(SRC.info(r.src).owner)}</dd>
+        <dt>List version</dt><dd>${esc(srcDate(r.src))} · downloaded ${fmt((META.sources[r.src] || {}).fetched_at)}</dd>
+        <dt>Reference</dt><dd>${esc(r.i)} · ${recLinkHtml(r.src, r.i)}</dd>
         <dt>Type</dt><dd>${TYPE[r.t] || esc(r.t)}</dd>
-        <dt>${isPep(r.src) ? "Public position" : "Programme / regime"}</dt><dd>${esc((r.p || []).join("; ")) || "—"}</dd>
+        <dt>${isPep(r.src) ? (r.r ? "Relation" : "Public position") : "Programme / regime"}</dt><dd>${esc((r.p || []).join("; ")) || "—"}</dd>
         <dt>Listed on</dt><dd>${esc(r.l || "—")}</dd>
         <dt>Date of birth</dt><dd>${esc((r.d || []).join("; ")) || "—"}</dd>
         <dt>Nationality</dt><dd>${esc((r.c || []).join("; ")) || "—"}</dd>
@@ -292,14 +317,14 @@
       <div class="verdict ${c.verdict}"><b>${v.big}</b> — ${v.sub}</div>
       ${c.results.length ? `<table class="tbl"><thead><tr><th>Score</th><th>Listed name</th><th>List / ref</th><th>DOB · Nationality</th></tr></thead><tbody>
         ${c.results.map((x) => `<tr><td>${Math.round(x.score * 100)}</td><td dir="auto">${esc(x.record.n[0])}${x.matchedName !== x.record.n[0] ? `<br><span class="muted small">matched: ${esc(x.matchedName)}</span>` : ""}</td>
-        <td>${esc(srcLabel(x.record.src))}<br><span class="muted small">${esc(x.record.i)}</span></td>
+        <td>${esc(srcLabel(x.record.src))}<br><span class="muted small">${esc(SRC.info(x.record.src).owner)} · ref ${esc(x.record.i)}</span>${SRC.recordLink(x.record.src, x.record.i) && SRC.recordLink(x.record.src, x.record.i).exact ? `<br><span class="muted small">${esc(SRC.recordLink(x.record.src, x.record.i).url)}</span>` : ""}</td>
         <td>${esc((x.record.d || []).slice(0, 2).join(", ") || "—")} · ${esc((x.record.c || []).slice(0, 2).join(", ") || "—")}</td></tr>`).join("")}
         </tbody></table>` : `<p>No listed record scored 70 or above.</p>`}
       <h2>PEP screening</h2>
-      ${c.pep && c.pep.length ? `<p><b>${PEP_TXT[c.pepLevel].big}</b> — ${PEP_TXT[c.pepLevel].sub}</p>
+      ${c.pep && c.pep.length ? `<p><b>${pepText(c).big}</b> — ${pepText(c).sub}</p>
         <table class="tbl"><thead><tr><th>Score</th><th>Name</th><th>Position</th><th>DOB · Nationality</th></tr></thead><tbody>
         ${c.pep.map((x) => `<tr><td>${Math.round(x.score * 100)}</td><td dir="auto">${esc(x.record.n[0])}<br><span class="muted small">Wikidata ${esc(x.record.i)}</span></td>
-        <td>${esc((x.record.p || []).join("; "))}</td><td>${esc((x.record.d || []).slice(0, 2).join(", ") || "—")} · ${esc((x.record.c || []).slice(0, 2).join(", ") || "—")}</td></tr>`).join("")}
+        <td>${esc((x.record.p || []).join("; "))}<br><span class="muted small">https://www.wikidata.org/wiki/${esc(x.record.i)}</span></td><td>${esc((x.record.d || []).slice(0, 2).join(", ") || "—")} · ${esc((x.record.c || []).slice(0, 2).join(", ") || "—")}</td></tr>`).join("")}
         </tbody></table>` : c.input.type === "P" ? "<p>No PEP match scored 85 or above.</p>" : "<p>Not applicable (company).</p>"}
       <h2>Adverse media</h2>
       ${reportMedia(c)}
@@ -309,12 +334,17 @@
         <dt>Decided at</dt><dd>${fmt(c.decidedAt)}</dd>
         <dt>Rationale</dt><dd>${esc(c.rationale || "—")}</dd>
       </dl>
-      <h2>Lists screened</h2>
-      <table class="tbl"><thead><tr><th>List</th><th>Publisher date</th><th>Downloaded</th><th>Records</th><th>Status</th></tr></thead><tbody>
-        ${c.lists.map((s) => `<tr><td>${esc(s.label)}</td><td>${esc(s.published || "—")}</td><td>${esc(s.fetched || "—")}</td><td>${s.count.toLocaleString()}</td><td>${esc(s.status)}</td></tr>`).join("")}
+      <h2>Checked against</h2>
+      <table class="tbl"><thead><tr><th>Source</th><th>Published by</th><th>Version date</th><th>Downloaded</th><th>Records</th><th>Matches</th></tr></thead><tbody>
+        ${c.lists.map((s) => {
+          const n = [...c.results, ...(c.pep || [])].filter((x) => x.record.src === s.key).length;
+          const pepNA = s.key === "pep" && c.input.type !== "P";
+          return `<tr><td>${esc(s.label)}${s.status !== "ok" ? ` <b>(${esc(s.status)})</b>` : ""}</td><td>${esc(s.owner || SRC.info(s.key).owner)}</td><td>${esc(s.published || "—")}</td><td>${esc(s.fetched || "—")}</td><td>${s.count.toLocaleString()}</td><td>${pepNA ? "n/a" : n ? "<b>" + n + "</b>" : "0"}</td></tr>`;
+        }).join("")}
+        <tr><td>Adverse media (news, last 3 months)</td><td>GDELT Project</td><td>${c.media && c.media.at ? esc(c.media.at.slice(0, 10)) : "—"}</td><td>—</td><td>—</td><td>${c.media && c.media.status === "done" ? c.media.count : "not run"}</td></tr>
       </tbody></table>
       <h2>Method and limitations</h2>
-      <p class="small">Names are transliterated (Arabic, Cyrillic → Latin), legal forms and particles (LLC, FZE, Al-, bin) are ignored, and tokens are compared in any order using spelling and phonetic similarity. Score ≥ 90: likely match; 78–89: possible match; below 78: no match. Date of birth, if given, adjusts the score. Screening covers the official lists above as published on the dates shown. PEP data comes from Wikidata (heads of state and government, ministers, members of parliament, ambassadors, judges, central bank governors, GCC royal families; in office since 2010) and does not cover family members or close associates unless listed there. Adverse media: keyword search of world news from the last 3 months via the GDELT Project (machine-translated from 65 languages); older or non-indexed coverage is only reviewed if the user opened the web searches noted above. Screening does not cover beneficial owners not entered separately, or lists not shown above. This report supports, and does not replace, the firm's own risk assessment.</p>`;
+      <p class="small">Names are transliterated (Arabic, Cyrillic → Latin), legal forms and particles (LLC, FZE, Al-, bin) are ignored, and tokens are compared in any order using spelling and phonetic similarity. Score ≥ 90: likely match; 78–89: possible match; below 78: no match. Date of birth, if given, adjusts the score. Screening covers the official lists above as published on the dates shown. PEP data comes from Wikidata (heads of state and government, ministers, members of parliament, ambassadors, judges, central bank governors, GCC royal families; for former USSR and Central Asian states also other national offices, regional heads and state-company executives; in office since 2010) plus their spouses, children and parents recorded in Wikidata. Business associates are not covered. Adverse media: keyword search of world news from the last 3 months via the GDELT Project (machine-translated from 65 languages); older or non-indexed coverage is only reviewed if the user opened the web searches noted above. Screening does not cover beneficial owners not entered separately, or lists not shown above. This report supports, and does not replace, the firm's own risk assessment.</p>`;
   }
 
   // ------------------------------------------------------------ history
@@ -327,7 +357,7 @@
   function renderHistory() {
     const h = getHistory();
     $("#hist").innerHTML = h.length ? h.map((c, i) => `<tr><td>${esc(c.at.slice(0, 10))}</td><td dir="auto">${esc(c.input.name)}</td>
-      <td><span class="dot ${c.verdict}"></span>${VERDICT[c.verdict].big}${c.pepLevel ? ` · <b>${PEP_TXT[c.pepLevel].big}</b>` : ""}${c.media && c.media.count ? " · <b>Adverse media</b>" : ""}</td><td>${esc(c.decision || "—")}</td><td>${esc(c.input.user || "")}</td>
+      <td><span class="dot ${c.verdict}"></span>${VERDICT[c.verdict].big}${c.pepLevel ? ` · <b>${pepText(c).big}</b>` : ""}${c.media && c.media.count ? " · <b>Adverse media</b>" : ""}</td><td>${esc(c.decision || "—")}</td><td>${esc(c.input.user || "")}</td>
       <td><a href="#" data-h="${i}">Report</a></td></tr>`).join("") : `<tr><td colspan="6" class="muted">No checks yet.</td></tr>`;
   }
   $("#hist").addEventListener("click", (e) => {
@@ -355,7 +385,13 @@
   function renderSources() {
     if (!META) return;
     const dt = (x) => (x ? new Date(x).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" }) : "—");
-    $("#src").innerHTML = Object.values(META.sources).map((s) => `<tr><td>${esc(s.label)}</td><td>${(s.count || 0).toLocaleString()}</td>
+    const ok = Object.values(META.sources).filter((s) => s.status === "ok").length;
+    const owners = new Set(Object.keys(META.sources).map((k) => SRC.info(k).owner));
+    const total = Object.values(META.sources).reduce((a, s) => a + (s.count || 0), 0);
+    $("#src-sum").innerHTML = `<b>${Object.keys(META.sources).length} official sources</b> from ${owners.size} publishers · ${total.toLocaleString()} records · ${ok} of ${Object.keys(META.sources).length} current · last update ${ago(META.built_at)}`;
+    $("#src").innerHTML = Object.entries(META.sources).map(([k, s]) => `<tr><td><b>${esc(s.label)}</b><br><span class="small">${esc(SRC.info(k).owner)}</span><br>
+      ${SRC.info(k).home ? `<a class="small" href="${esc(SRC.info(k).home)}" target="_blank" rel="noopener noreferrer">Official page ↗</a>` : ""}
+      <br><span class="muted small">${esc(SRC.info(k).terms)} · ${esc(SRC.info(k).freq)}</span></td><td>${(s.count || 0).toLocaleString()}</td>
       <td>${esc(s.published || "—")}</td><td>${dt(s.fetched_at)}</td>
       <td>${s.status === "ok" ? "✓ current" : `<b>${esc(s.status || "—")}</b>`}${s.error ? `<br><span class="muted small">Last attempt ${dt(s.last_attempt)}: ${esc(s.error)}</span>` : ""}</td></tr>`).join("");
   }
