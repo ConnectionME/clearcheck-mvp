@@ -48,3 +48,7 @@ dl.kv { display: grid; grid-template-columns: 160px 1fr; gap: 4px 12px; } dl.kv 
 @media print { .verdict.pep { -webkit-print-color-adjust: exact; print-color-adjust: exact; } }
 .media-hit { color: #9a5b00; } .media-clear { color: var(--g); }
 .media-list { padding-left: 18px; } .media-list li { margin: 6px 0; }
+.fresh-green { color: var(--g); } .fresh-yellow { color: #9a5b00; } .fresh-red { color: var(--r); font-weight: 600; }
+.warnbox { background: #fff4d6; border: 1px solid #e0b84a; color: #5c4200; border-radius: 8px; padding: 8px 12px; margin: 8px 0; }
+.trust { margin-top: 10px; } .trust summary { cursor: pointer; } .trust .tbl { margin-top: 6px; }
+.tag.mand { background: #ffe9c2; color: #6b4300; }

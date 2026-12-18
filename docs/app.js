@@ -68,8 +68,10 @@
     });
     const btn = $("#btn-check");
     btn.disabled = false; btn.textContent = "Check";
-    const ok = Object.values(META.sources).filter((s) => s.status === "ok").length;
-    $("#lists-line").innerHTML = `${recs.length.toLocaleString()} sanctioned records · PEPs loading… · ${ok}/${Object.keys(META.sources).length} official sources current · updated ${ago(META.built_at)} · <a href="#" data-go="sources">see sources</a>`;
+    const fr = freshCounts();
+    $("#lists-line").className = "small fresh-" + fr.worst;
+    $("#lists-line").innerHTML = `${recs.length.toLocaleString()} sanctioned records · PEPs loading… · ${fr.text} · updated ${ago(META.built_at)} · <a href="#sources" data-go="sources">see sources</a>`;
+    if (location.hash === "#sources") show("sources");
   }
 
   // ------------------------------------------------------------ search
@@ -131,11 +133,31 @@
     return "CC-" + d.toISOString().slice(0, 10).replace(/-/g, "") + "-" + Array.from(a, (b) => b.toString(16).padStart(2, "0")).join("").toUpperCase();
   }
   function snapshotLists() {
-    return Object.entries(META.sources).map(([k, s]) => ({ key: k, label: s.label, published: s.published || "", fetched: (s.fetched_at || "").slice(0, 10), count: s.count || 0, status: s.status, owner: SRC.info(k).owner }));
+    return Object.entries(META.sources).map(([k, s]) => ({ key: k, label: s.label, published: s.published || "", fetched: (s.fetched_at || "").slice(0, 10), count: s.count || 0, status: s.status, owner: SRC.info(k).owner,
+      fetchedAt: s.fetched_at || "", fresh: SRC.freshness(k, s), sha: s.sha256 || "", note: s.note || "" }));
   }
 
   // ------------------------------------------------------------ result
   function srcLabel(k) { return (META.sources[k] && META.sources[k].label) || k; }
+  const FRESH_RANK = { current: 0, partial: 1, delayed: 1, stale: 2, failed: 2 };
+  function freshCounts() {
+    const by = {};
+    let worst = "current";
+    for (const [k, s] of Object.entries(META.sources)) {
+      const f = SRC.freshness(k, s);
+      by[f] = (by[f] || 0) + 1;
+      if (FRESH_RANK[f] > FRESH_RANK[worst]) worst = f;
+    }
+    const n = Object.keys(META.sources).length;
+    const extra = ["partial", "delayed", "stale", "failed"].filter((f) => by[f]).map((f) => `${by[f]} ${f}`);
+    return { worst: FRESH_RANK[worst] === 2 ? "red" : FRESH_RANK[worst] === 1 ? "yellow" : "green",
+      text: `${by.current || 0}/${n} sources current` + (extra.length ? ", " + extra.join(", ") : "") };
+  }
+  /* UAE law requires the UAE Local Terrorist List and UN list: warn if either is older than 24 h. */
+  function mandatoryWarnings(lists) {
+    return lists.filter((s) => SRC.info(s.key).mandatory && s.fresh && s.fresh !== "current")
+      .map((s) => `Warning: ${s.label} last updated ${s.fetchedAt ? new Date(s.fetchedAt).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" }) : "never"}, older than 24 h.`);
+  }
   function srcDate(k) {
     const s = META.sources[k] || {};
     return s.published || (s.fetched_at || "").slice(0, 10) || "—";
@@ -178,6 +200,14 @@
       $("#pep-box").innerHTML = `<div class="verdict pep"><div class="big">${pv.big}</div><div class="sub">${pv.sub}</div></div>
         <ol class="cands">${c.pep.map((x, i) => candHtml(x, i, true)).join("")}</ol>`;
     }
+    const sanc = c.lists.filter((s) => s.key !== "pep");
+    const oldest = sanc.map((s) => s.fetchedAt).filter(Boolean).sort()[0];
+    const warn = mandatoryWarnings(c.lists);
+    $("#trust").innerHTML = (warn.length ? `<div class="warnbox">${warn.map(esc).join("<br>")}</div>` : "") +
+      `<details><summary>Checked against <b>${sanc.length} sanctions lists</b> · ${sanc.reduce((a, s) => a + s.count, 0).toLocaleString()} records${c.input.type === "P" ? " + PEP" : ""} · data as of ${oldest ? new Date(oldest).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" }) : "—"}</summary>
+      <table class="tbl small"><thead><tr><th>Source</th><th>Published by</th><th>Version</th><th>Downloaded</th><th>Records</th><th>Status</th></tr></thead><tbody>
+      ${c.lists.map((s) => `<tr><td>${esc(s.label)}${SRC.info(s.key).mandatory ? ' <span class="tag mand">Mandatory in UAE</span>' : ""}</td><td>${esc(s.owner)}</td><td>${esc(s.published || "—")}</td><td>${esc(s.fetched || "—")}</td><td>${s.count.toLocaleString()}</td><td>${esc(s.fresh || s.status)}</td></tr>`).join("")}
+      </tbody></table><p class="small"><a href="#sources" data-go="sources">About these sources</a></p></details>`;
     renderMedia();
     $("#rationale").value = "";
     $("#dec-err").textContent = "";
@@ -335,16 +365,18 @@
         <dt>Rationale</dt><dd>${esc(c.rationale || "—")}</dd>
       </dl>
       <h2>Checked against</h2>
-      <table class="tbl"><thead><tr><th>Source</th><th>Published by</th><th>Version date</th><th>Downloaded</th><th>Records</th><th>Matches</th></tr></thead><tbody>
+      ${mandatoryWarnings(c.lists).map((w) => `<p class="warnbox">${esc(w)}</p>`).join("")}
+      <table class="tbl"><thead><tr><th>Source</th><th>Published by</th><th>Version date</th><th>Downloaded</th><th>Records</th><th>Snapshot</th><th>Matches</th></tr></thead><tbody>
         ${c.lists.map((s) => {
           const n = [...c.results, ...(c.pep || [])].filter((x) => x.record.src === s.key).length;
           const pepNA = s.key === "pep" && c.input.type !== "P";
-          return `<tr><td>${esc(s.label)}${s.status !== "ok" ? ` <b>(${esc(s.status)})</b>` : ""}</td><td>${esc(s.owner || SRC.info(s.key).owner)}</td><td>${esc(s.published || "—")}</td><td>${esc(s.fetched || "—")}</td><td>${s.count.toLocaleString()}</td><td>${pepNA ? "n/a" : n ? "<b>" + n + "</b>" : "0"}</td></tr>`;
+          const st = s.fresh && s.fresh !== "current" ? s.fresh : s.status !== "ok" ? s.status : "";
+          return `<tr><td>${esc(s.label)}${st ? ` <b>— ${esc(st)}</b>` : ""}${s.note ? `<br><span class="muted small">${esc(s.note)}</span>` : ""}</td><td>${esc(s.owner || SRC.info(s.key).owner)}</td><td>${esc(s.published || "—")}</td><td>${esc(s.fetched || "—")}</td><td>${s.count.toLocaleString()}</td><td><code>${esc((s.sha || "").slice(0, 12) || "—")}</code></td><td>${pepNA ? "n/a" : n ? "<b>" + n + "</b>" : "0"}</td></tr>`;
         }).join("")}
-        <tr><td>Adverse media (news, last 3 months)</td><td>GDELT Project</td><td>${c.media && c.media.at ? esc(c.media.at.slice(0, 10)) : "—"}</td><td>—</td><td>—</td><td>${c.media && c.media.status === "done" ? c.media.count : "not run"}</td></tr>
+        <tr><td>Adverse media (news, last 3 months)</td><td>GDELT Project</td><td>${c.media && c.media.at ? esc(c.media.at.slice(0, 10)) : "—"}</td><td>—</td><td>—</td><td>—</td><td>${c.media && c.media.status === "done" ? c.media.count : "not run"}</td></tr>
       </tbody></table>
       <h2>Method and limitations</h2>
-      <p class="small">Names are transliterated (Arabic, Cyrillic → Latin), legal forms and particles (LLC, FZE, Al-, bin) are ignored, and tokens are compared in any order using spelling and phonetic similarity. Score ≥ 90: likely match; 78–89: possible match; below 78: no match. Date of birth, if given, adjusts the score. Screening covers the official lists above as published on the dates shown. PEP data comes from Wikidata (heads of state and government, ministers, members of parliament, ambassadors, judges, central bank governors, GCC royal families; for former USSR and Central Asian states also other national offices, regional heads and state-company executives; in office since 2010) plus their spouses, children and parents recorded in Wikidata. Business associates are not covered. Adverse media: keyword search of world news from the last 3 months via the GDELT Project (machine-translated from 65 languages); older or non-indexed coverage is only reviewed if the user opened the web searches noted above. Screening does not cover beneficial owners not entered separately, or lists not shown above. This report supports, and does not replace, the firm's own risk assessment.</p>`;
+      <p class="small">Names are transliterated (Arabic, Cyrillic → Latin), legal forms and particles (LLC, FZE, Al-, bin) are ignored, and tokens are compared in any order using spelling and phonetic similarity. Score ≥ 90: likely match; 78–89: possible match; below 78: no match. Date of birth, if given, adjusts the score. Screening covers the official lists above as published on the dates shown. PEP data comes from Wikidata (heads of state and government, ministers, members of parliament, ambassadors, judges, central bank governors, GCC royal families; for former USSR and Central Asian states also other national offices, regional heads and state-company executives; in office since 2010) plus their spouses, children and parents recorded in Wikidata. Business associates are not covered. Adverse media: keyword search of world news from the last 3 months via the GDELT Project (machine-translated from 65 languages); older or non-indexed coverage is only reviewed if the user opened the web searches noted above. Screening does not cover beneficial owners not entered separately, or lists not shown above. Snapshot = first 12 characters of the SHA-256 of the list file used; every version is archived in the public repository history (github.com/ConnectionME/clearcheck-mvp, folder docs/data), so the exact data behind this report can be re-checked. Source details: <a href="${esc(location.origin + location.pathname)}#sources" target="_blank" rel="noopener">${esc(location.origin + location.pathname)}#sources</a>. This report supports, and does not replace, the firm's own risk assessment.</p>`;
   }
 
   // ------------------------------------------------------------ history
@@ -385,16 +417,30 @@
   function renderSources() {
     if (!META) return;
     const dt = (x) => (x ? new Date(x).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" }) : "—");
-    const ok = Object.values(META.sources).filter((s) => s.status === "ok").length;
     const owners = new Set(Object.keys(META.sources).map((k) => SRC.info(k).owner));
     const total = Object.values(META.sources).reduce((a, s) => a + (s.count || 0), 0);
-    $("#src-sum").innerHTML = `<b>${Object.keys(META.sources).length} official sources</b> from ${owners.size} publishers · ${total.toLocaleString()} records · ${ok} of ${Object.keys(META.sources).length} current · last update ${ago(META.built_at)}`;
-    $("#src").innerHTML = Object.entries(META.sources).map(([k, s]) => `<tr><td><b>${esc(s.label)}</b><br><span class="small">${esc(SRC.info(k).owner)}</span><br>
-      ${SRC.info(k).home ? `<a class="small" href="${esc(SRC.info(k).home)}" target="_blank" rel="noopener noreferrer">Official page ↗</a>` : ""}
-      <br><span class="muted small">${esc(SRC.info(k).terms)} · ${esc(SRC.info(k).freq)}</span></td><td>${(s.count || 0).toLocaleString()}</td>
-      <td>${esc(s.published || "—")}</td><td>${dt(s.fetched_at)}</td>
-      <td>${s.status === "ok" ? "✓ current" : `<b>${esc(s.status || "—")}</b>`}${s.error ? `<br><span class="muted small">Last attempt ${dt(s.last_attempt)}: ${esc(s.error)}</span>` : ""}</td></tr>`).join("");
+    const fr = freshCounts();
+    $("#src-sum").innerHTML = `<b>${Object.keys(META.sources).length} official sources</b> from ${owners.size} publishers · ${total.toLocaleString()} records · <span class="fresh-${fr.worst}">${fr.text}</span> · last update ${ago(META.built_at)}`;
+    const FL = { current: "✓ current (< 24 h)", partial: "partial", delayed: "delayed (24–72 h)", stale: "stale (> 72 h)", failed: "failed" };
+    $("#src").innerHTML = Object.entries(META.sources).map(([k, s]) => {
+      const I = SRC.info(k), f = SRC.freshness(k, s), ch = s.changes, h = s.history || [];
+      return `<tr><td><b>${esc(s.label)}</b>${I.mandatory ? ` <span class="tag mand">${esc(I.mandatory)}</span>` : ""}<br><span class="small">${esc(I.owner)}</span>
+      ${I.home ? `<br><a class="small" href="${esc(I.home)}" target="_blank" rel="noopener noreferrer">Official page ↗</a>` : ""}
+      <br><span class="muted small">${esc(I.terms)} · ${esc(I.freq)}</span>
+      ${I.coverage ? `<br><span class="small"><b>Coverage:</b> ${esc(I.coverage)}</span>` : ""}</td>
+      <td>${(s.count || 0).toLocaleString()}</td><td>${esc(s.published || "—")}</td><td>${dt(s.fetched_at)}</td>
+      <td>${ch && k !== "pep" ? `+${ch.added} / −${ch.removed}` : "—"}</td>
+      <td class="fresh-${FRESH_RANK[f] === 2 ? "red" : FRESH_RANK[f] === 1 ? "yellow" : "green"}">${FL[f] || esc(f)}${s.note ? `<br><span class="muted small">${esc(s.note)}</span>` : ""}
+      ${h.length ? `<br><span class="muted small">${h.filter((x) => x[1] === "ok").length}/${h.length} successful updates (last ${h.length})</span>` : ""}
+      ${s.error && s.status !== "ok" ? `<br><span class="muted small">Last attempt ${dt(s.last_attempt)}: ${esc(s.error)}</span>` : ""}</td></tr>`;
+    }).join("");
+    const recent = Object.entries(META.sources).filter(([k]) => k !== "pep")
+      .flatMap(([k, s]) => ((s.changes && s.changes.recent) || []).map((r) => ({ n: r[0], ref: r[1], at: r[2], label: s.label })))
+      .sort((a, b) => (a.at < b.at ? 1 : -1)).slice(0, 20);
+    $("#src-recent").innerHTML = recent.length ? recent.map((r) => `<tr><td>${esc(r.at.slice(0, 10))}</td><td dir="auto">${esc(r.n)}</td><td>${esc(r.label)}</td><td>${esc(r.ref)}</td></tr>`).join("")
+      : `<tr><td colspan="4" class="muted">No additions recorded yet (tracking started 18 Dec 2026).</td></tr>`;
   }
+  window.addEventListener("hashchange", () => { if (location.hash === "#sources" && META) show("sources"); });
 
   load().catch((e) => { $("#btn-check").textContent = "Could not load lists"; $("#lists-line").textContent = String(e); });
 })();

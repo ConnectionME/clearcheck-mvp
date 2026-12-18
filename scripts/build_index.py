@@ -20,6 +20,7 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import hashlib
 import csv
 import datetime as dt
 import io
@@ -733,6 +734,23 @@ def fetch_source(key: str):
     return fetch(cfg["url"]), cfg["url"]
 
 
+def track_changes(prevm: dict, entries: list, old_ids: set, now: str) -> dict:
+    """Additions/removals per build, kept for 7 days, plus the 20 latest added names."""
+    ch = prevm.get("changes") or {"events": [], "recent": []}
+    cutoff = (dt.datetime.fromisoformat(now) - dt.timedelta(days=7)).isoformat()
+    events = [e for e in ch.get("events", []) if e[0] >= cutoff]
+    recent = [r for r in ch.get("recent", []) if r[2] >= cutoff]
+    if old_ids:
+        new_ids = {e["i"] for e in entries}
+        added = [e for e in entries if e["i"] not in old_ids]
+        removed = len(old_ids - new_ids)
+        if added or removed:
+            events.append([now, len(added), removed])
+        recent = ([[e["n"][0], e["i"], now] for e in added[:20]] + recent)[:20]
+    return {"events": events, "added": sum(e[1] for e in events), "removed": sum(e[2] for e in events),
+            "since": cutoff[:10], "recent": recent}
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--offline", help="directory with already downloaded source files")
@@ -771,18 +789,39 @@ def main():
             prev = old_meta["sources"].get(key, {}).get("count", 0)
             if prev and len(entries) < prev * 0.5:
                 raise ValueError(f"record count dropped from {prev} to {len(entries)}; refusing to overwrite")
-            (OUT / f"{key}.json").write_text(json.dumps(entries, ensure_ascii=False, separators=(",", ":")))
+            path = OUT / f"{key}.json"
+            old_ids = set()
+            if path.exists():
+                try:
+                    old_ids = {e["i"] for e in json.loads(path.read_text())}
+                except Exception:
+                    old_ids = set()
+            body = json.dumps(entries, ensure_ascii=False, separators=(",", ":"))
+            path.write_bytes(body.encode())
+            prevm = old_meta["sources"].get(key, {})
+            partial = "fallback" in url
             meta["sources"][key] = {
                 "label": cfg["label"], "url": url, "count": len(entries),
-                "published": published, "fetched_at": now, "status": "ok",
+                "published": published, "fetched_at": now, "status": "partial" if partial else "ok",
+                "sha256": hashlib.sha256(body.encode()).hexdigest(),
+                "changes": track_changes(prevm, entries, old_ids, now),
+                "history": (prevm.get("history", []) + [[now, "ok"]])[-28:],
             }
+            if partial:
+                meta["sources"][key]["note"] = (f"alternative channel (EU Sanctions Map): {len(entries):,} records "
+                                                f"vs ~{prevm.get('full_count', 8009):,} in the full EC file; no dates of birth")
+            else:
+                meta["sources"][key]["full_count"] = len(entries)
+            if "full_count" in prevm and partial:
+                meta["sources"][key]["full_count"] = prevm["full_count"]
             print(f"  ok: {len(entries)} records, published {published or 'n/a'}")
         except Exception as ex:
             failures += 1
             traceback.print_exc()
             prev = old_meta["sources"].get(key, {})
             meta["sources"][key] = {**prev, "label": cfg["label"], "status": "stale" if prev.get("count") else "missing",
-                                    "error": f"{type(ex).__name__}: {ex}"[:300], "last_attempt": now}
+                                    "error": f"{type(ex).__name__}: {ex}"[:300], "last_attempt": now,
+                                    "history": (prev.get("history", []) + [[now, "fail"]])[-28:]}
             print(f"  FAILED: {ex}")
 
     order = list(SOURCES) + [k for k in meta["sources"] if k not in SOURCES]
