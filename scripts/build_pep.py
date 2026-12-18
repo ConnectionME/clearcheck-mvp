@@ -4,7 +4,7 @@
 Covers living people (or died after CUTOFF) who held a public position of these kinds:
 head of state, head of government, minister, member of parliament, ambassador, judge,
 central bank governor, plus members of the GCC royal families.
-Wave 1 (former USSR incl. Central Asia): any national office, regional and capital heads,
+Wave 1 (former USSR incl. Central Asia): (Russia, Uzbekistan, Turkey): any federal office and
 state-company executives. Everywhere: spouses, children and parents of PEPs.
 Output: docs/data/pep.json in the same record format as the sanctions lists.
 """
@@ -39,7 +39,9 @@ GCC = ["Q878", "Q851", "Q846", "Q817", "Q398", "Q842"]  # UAE, KSA, Qatar, Kuwai
 # records these terms without dates, so for these countries undated statements are accepted.
 FSU = ["Q159", "Q212", "Q184", "Q217", "Q232", "Q265", "Q813", "Q863", "Q874",
        "Q227", "Q399", "Q230", "Q37", "Q211", "Q191"]
-FOCUS = FSU + GCC
+# Wave 1 deeper coverage (Egor, 18.12.2026): Russia, Uzbekistan, Turkey; federal level only.
+WAVE1 = ["Q159", "Q265", "Q43"]
+FOCUS = FSU + GCC + ["Q43"]
 
 PERSON_FIELDS = """
   OPTIONAL { ?p rdfs:label ?en FILTER(LANG(?en)="en") }
@@ -59,7 +61,7 @@ def q_positions(cls: str) -> str:
 def q_holders(positions: list[str]) -> str:
     """Light query: who held these positions after CUTOFF (no labels)."""
     vals = " ".join(f"wd:{p}" for p in positions)
-    return f"""SELECT DISTINCT ?p ?posl WHERE {{
+    return f"""SELECT DISTINCT ?p ?posl ?end WHERE {{
   VALUES ?pos {{ {vals} }}
   # National level only: the position's jurisdiction/country is a sovereign state (or the EU).
   ?pos wdt:P1001|wdt:P17 ?j .
@@ -76,7 +78,7 @@ def q_holders(positions: list[str]) -> str:
 def q_holders_focus(country: str) -> str:
     """Focus country: holders of its national positions of any PEP class, dated or not."""
     cls = " ".join(f"wd:{c}" for c in CLASSES)
-    return f"""SELECT DISTINCT ?p ?posl ?cls WHERE {{
+    return f"""SELECT DISTINCT ?p ?posl ?cls ?end WHERE {{
   VALUES ?cls {{ {cls} }}
   ?pos wdt:P1001|wdt:P17 wd:{country} .
   ?pos wdt:P31?/wdt:P279* ?cls .
@@ -93,13 +95,10 @@ REL = {"P26": "spouse", "P40": "child", "P22": "father", "P25": "mother"}
 
 
 def q_focus_wide(country: str) -> str:
-    """Wave 1 (deeper coverage) for a focus country: any national office, heads of first-level
-    regions and of the capital city. Dated after CUTOFF or undated."""
-    return f"""SELECT DISTINCT ?p ?posl ?lvl WHERE {{
+    """Wave 1 (deeper coverage) for a country: any national (federal) office. Dated after CUTOFF or undated."""
+    return f"""SELECT DISTINCT ?p ?posl ?lvl ?end WHERE {{
   {{ ?pos wdt:P1001 wd:{country} . BIND("n" AS ?lvl) }}
   UNION {{ ?pos wdt:P17 wd:{country} . FILTER NOT EXISTS {{ ?pos wdt:P1001 ?anyj }} BIND("n" AS ?lvl) }}
-  UNION {{ ?j wdt:P31/wdt:P279* wd:Q10864048 ; wdt:P17 wd:{country} . ?pos wdt:P1001 ?j . BIND("r" AS ?lvl) }}
-  UNION {{ wd:{country} wdt:P36 ?j . ?pos wdt:P1001 ?j . BIND("r" AS ?lvl) }}
   ?p p:P39 ?st . ?st ps:P39 ?pos .
   OPTIONAL {{ ?st pq:P582 ?end }}
   FILTER(!BOUND(?end) || ?end >= "{CUTOFF}"^^xsd:dateTime)
@@ -109,7 +108,7 @@ def q_focus_wide(country: str) -> str:
 
 def q_soe(country: str) -> str:
     """Wave 1: CEOs, chairpersons and directors of state-owned companies of a focus country."""
-    return f"""SELECT DISTINCT ?p ?orgl ?prop WHERE {{
+    return f"""SELECT DISTINCT ?p ?orgl ?prop ?end WHERE {{
   {{ ?org wdt:P31/wdt:P279* wd:Q270791 ; wdt:P17 wd:{country} . }}
   UNION {{ ?org wdt:P127 wd:{country} . }}
   UNION {{ ?org wdt:P127 ?own . ?own wdt:P17 wd:{country} ; wdt:P31/wdt:P279* wd:Q327333 . }}
@@ -174,6 +173,12 @@ def v(b, k):
     return b[k]["value"] if k in b else ""
 
 
+def left(b):
+    """' (left 2018)' when the term has an end date; former PEPs stay PEPs (UAE CR 134/2025)."""
+    e = v(b, "end")[:4]
+    return f" (left {e})" if e.isdigit() and int(e) < 2026 else ""
+
+
 def main():
     people: dict[str, dict] = {}
 
@@ -204,7 +209,7 @@ def main():
                 pl = v(b, "posl")
                 if any(w in pl.lower() for w in ("mayor", "burgomaster", "alcalde", "municipal", "city ", "district", "county", "provincial", "regional")):
                     continue
-                roles.setdefault(qid, set()).add(f"{role}: {pl}" if pl and pl.lower() != role.lower() else role)
+                roles.setdefault(qid, set()).add((f"{role}: {pl}" if pl and pl.lower() != role.lower() else role) + left(b))
         print(f"   holders so far: {len(roles)}", flush=True)
     for c in FOCUS:
         res = sparql(q_holders_focus(c))
@@ -219,9 +224,9 @@ def main():
             pl = v(b, "posl")
             if any(w in pl.lower() for w in ("mayor", "burgomaster", "municipal", "city ", "district", "county")):
                 continue
-            roles.setdefault(qid, set()).add(f"{role}: {pl}" if pl and pl.lower() != role.lower() else role)
+            roles.setdefault(qid, set()).add((f"{role}: {pl}" if pl and pl.lower() != role.lower() else role) + left(b))
         print(f"[focus {c}] {len(res)} rows, +{len(roles) - n0} new holders", flush=True)
-    for c in FSU:
+    for c in WAVE1:
         n0 = len(roles)
         res = sparql(q_focus_wide(c))
         if res is None:
@@ -237,13 +242,13 @@ def main():
                 if any(w in low for w in ("municipal", "city council", "district", "county", "village")):
                     continue
                 role = "Public office"
-            roles.setdefault(v(b, "p").rsplit("/", 1)[-1], set()).add(f"{role}: {pl}")
+            roles.setdefault(v(b, "p").rsplit("/", 1)[-1], set()).add(f"{role}: {pl}" + left(b))
         res = sparql(q_soe(c))
         if res is None:
             failed += 1
         for b in (res or []):
             t = {"P169": "CEO", "P488": "Chair", "P1037": "Director"}.get(v(b, "prop").rsplit("/", 1)[-1], "Executive")
-            roles.setdefault(v(b, "p").rsplit("/", 1)[-1], set()).add(f"State company: {t}, {v(b, 'orgl')}")
+            roles.setdefault(v(b, "p").rsplit("/", 1)[-1], set()).add(f"State company: {t}, {v(b, 'orgl')}" + left(b))
         print(f"[wave1 {c}] +{len(roles) - n0} new holders", flush=True)
     qids = list(roles)
     for i in range(0, len(qids), 300):
@@ -298,7 +303,8 @@ def main():
         if e["o"] and e["n"]: rec["o"] = sorted(e["o"])
         if e["d"]: rec["d"] = sorted(e["d"])[:3]
         if e["c"]: rec["c"] = sorted(e["c"])[:3]
-        rec["p"] = sorted(e["p"])[:2]
+        ps = {r for r in e["p"] if not (" (left " in r and r.split(" (left ")[0] in e["p"])}
+        rec["p"] = sorted(ps, key=lambda r: (" (left " in r, r))[:2]
         if e.get("r"): rec["r"] = e["r"]
         out.append(rec)
     if len(out) < 1000:
