@@ -7,11 +7,12 @@ on:
     paths: ["scripts/build_pep.py", ".github/workflows/update-pep.yml"]
 permissions:
   contents: write
-concurrency: { group: update-lists, cancel-in-progress: false }
+# Own group: a slow Wikidata build must not hold up the 4x-daily sanctions list updates.
+concurrency: { group: update-pep, cancel-in-progress: true }
 jobs:
   pep:
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    timeout-minutes: 340
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -22,6 +23,14 @@ jobs:
         run: |
           git config user.name "clearcheck-bot"
           git config user.email "actions@users.noreply.github.com"
-          git add docs/data
-          git diff --cached --quiet || git commit -m "Update PEP list $(date -u +%F)"
-          git pull --rebase && git push
+          cp docs/data/pep.json /tmp/pep.json && cp docs/data/pep_meta.json /tmp/pep_meta.json
+          git checkout -- docs/data || true
+          for i in 1 2 3 4; do
+            git pull --rebase -q
+            cp /tmp/pep.json docs/data/pep.json
+            python -c "import json; m=json.load(open('docs/data/meta.json')); m['sources']['pep']=json.load(open('/tmp/pep_meta.json')); json.dump(m, open('docs/data/meta.json','w'), ensure_ascii=False, indent=1)"
+            git add docs/data/pep.json docs/data/meta.json
+            git diff --cached --quiet || git commit -qm "Update PEP list $(date -u +%F)"
+            git push && break
+            git reset -q --hard HEAD~1; sleep 10
+          done

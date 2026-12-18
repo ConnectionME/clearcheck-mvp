@@ -318,14 +318,13 @@ def main():
     body = json.dumps(out, ensure_ascii=False, separators=(",", ":"))
     (OUT / "pep.json").write_bytes(body.encode())
     import hashlib
-    meta_p = OUT / "meta.json"
-    meta = json.loads(meta_p.read_text()) if meta_p.exists() else {"sources": {}}
     import datetime as dt
     now = dt.datetime.now(dt.timezone.utc).replace(microsecond=0).isoformat()
-    meta["sources"]["pep"] = {"label": "PEP and family members (Wikidata, CC0)", "url": WDQS, "count": len(out),
-                              "published": now[:10], "fetched_at": now, "status": "ok", "kind": "pep",
-                              "sha256": hashlib.sha256(body.encode()).hexdigest()}
-    meta_p.write_text(json.dumps(meta, ensure_ascii=False, indent=1))
+    # Written to its own file; the workflow merges it into meta.json after pulling the latest
+    # list updates, so a long PEP build never overwrites newer sanctions-list metadata.
+    (OUT / "pep_meta.json").write_text(json.dumps({"label": "PEP and family members (Wikidata, CC0)", "url": WDQS,
+        "count": len(out), "published": now[:10], "fetched_at": now, "status": "ok", "kind": "pep",
+        "sha256": hashlib.sha256(body.encode()).hexdigest()}, indent=1))
     print(f"done: {len(out)} PEPs")
 
 
