@@ -95,10 +95,11 @@ REL = {"P26": "spouse", "P40": "child", "P22": "father", "P25": "mother"}
 
 
 def q_focus_wide(country: str) -> str:
-    """Wave 1 (deeper coverage) for a country: any national (federal) office. Dated after CUTOFF or undated."""
+    """Wave 1 (deeper coverage) for a country: any office whose jurisdiction is the country itself
+    (federal level). Dated after CUTOFF or undated."""
     return f"""SELECT DISTINCT ?p ?posl ?lvl ?end WHERE {{
-  {{ ?pos wdt:P1001 wd:{country} . BIND("n" AS ?lvl) }}
-  UNION {{ ?pos wdt:P17 wd:{country} . FILTER NOT EXISTS {{ ?pos wdt:P1001 ?anyj }} BIND("n" AS ?lvl) }}
+  ?pos wdt:P1001 wd:{country} .
+  BIND("n" AS ?lvl)
   ?p p:P39 ?st . ?st ps:P39 ?pos .
   OPTIONAL {{ ?st pq:P582 ?end }}
   FILTER(!BOUND(?end) || ?end >= "{CUTOFF}"^^xsd:dateTime)
@@ -106,14 +107,15 @@ def q_focus_wide(country: str) -> str:
 }}"""
 
 
-def q_soe(country: str) -> str:
-    """Wave 1: CEOs, chairpersons and directors of state-owned companies of a focus country."""
+def q_soe(country: str, branch: str) -> str:
+    """Wave 1: CEOs, chairpersons and directors of state-owned companies of a country.
+    Two light queries instead of one heavy one (WDQS times out on the union)."""
+    org = (f"?org wdt:P31 wd:Q270791 ; wdt:P17 wd:{country} ." if branch == "soe"
+           else f"?org wdt:P127 wd:{country} .")
     return f"""SELECT DISTINCT ?p ?orgl ?prop ?end WHERE {{
-  {{ ?org wdt:P31/wdt:P279* wd:Q270791 ; wdt:P17 wd:{country} . }}
-  UNION {{ ?org wdt:P127 wd:{country} . }}
-  UNION {{ ?org wdt:P127 ?own . ?own wdt:P17 wd:{country} ; wdt:P31/wdt:P279* wd:Q327333 . }}
-  VALUES ?prop {{ p:P169 p:P488 p:P1037 }}
-  ?org ?prop ?st . ?st ps:P169|ps:P488|ps:P1037 ?p .
+  {org}
+  VALUES (?prop ?ps) {{ (p:P169 ps:P169) (p:P488 ps:P488) (p:P1037 ps:P1037) }}
+  ?org ?prop ?st . ?st ?ps ?p .
   OPTIONAL {{ ?st pq:P582 ?end }}
   FILTER(!BOUND(?end) || ?end >= "{CUTOFF}"^^xsd:dateTime)
   ?org rdfs:label ?orgl FILTER(LANG(?orgl)="en")
@@ -243,10 +245,13 @@ def main():
                     continue
                 role = "Public office"
             roles.setdefault(v(b, "p").rsplit("/", 1)[-1], set()).add(f"{role}: {pl}" + left(b))
-        res = sparql(q_soe(c))
-        if res is None:
-            failed += 1
-        for b in (res or []):
+        res = []
+        for br in ("soe", "owned"):
+            r = sparql(q_soe(c, br))
+            if r is None:
+                failed += 1
+            res += r or []
+        for b in res:
             t = {"P169": "CEO", "P488": "Chair", "P1037": "Director"}.get(v(b, "prop").rsplit("/", 1)[-1], "Executive")
             roles.setdefault(v(b, "p").rsplit("/", 1)[-1], set()).add(f"State company: {t}, {v(b, 'orgl')}" + left(b))
         print(f"[wave1 {c}] +{len(roles) - n0} new holders", flush=True)
