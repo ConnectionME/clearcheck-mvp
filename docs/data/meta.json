@@ -82,13 +82,14 @@
    "status": "ok"
   },
   "pep": {
-   "label": "PEP (Wikidata, CC0)",
+   "label": "PEP and family members (Wikidata, CC0)",
    "url": "https://query.wikidata.org/sparql",
-   "count": 103898,
-   "published": "2026-12-17",
-   "fetched_at": "2026-12-17T07:05:27+00:00",
+   "count": 114378,
+   "published": "2026-12-18",
+   "fetched_at": "2026-12-18T19:04:30+00:00",
    "status": "ok",
-   "kind": "pep"
+   "kind": "pep",
+   "sha256": "b7b56f9e1370b6d36228e9ede660dc5c7ea4b856abfeea9173fd18d0ab228bac"
   }
  }
 }
