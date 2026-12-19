@@ -47,6 +47,10 @@ FOCUS = FSU + GCC + ["Q43"]
 WAVE2 = ["Q40", "Q31", "Q219", "Q224", "Q229", "Q213", "Q35", "Q191", "Q33", "Q142", "Q183", "Q41", "Q28",
          "Q27", "Q38", "Q211", "Q37", "Q32", "Q233", "Q55", "Q36", "Q45", "Q218", "Q214", "Q215", "Q29", "Q34",
          "Q145", "Q39", "Q458"]
+# Wave 3 (Egor, 19.12.2026): China (incl. Hong Kong, Macau), Taiwan and Southeast Asia: all national
+# offices, dated or undated (Wikidata often omits term dates here; details still drop people dead before 2010).
+WAVE3 = ["Q148", "Q8646", "Q14773", "Q865", "Q334", "Q833", "Q252", "Q869", "Q881", "Q928", "Q836", "Q424",
+         "Q819", "Q921", "Q574"]
 
 PERSON_FIELDS = """
   OPTIONAL { ?p rdfs:label ?en FILTER(LANG(?en)="en") }
@@ -334,7 +338,7 @@ def main():
                 continue
             roles.setdefault(qid, set()).add((f"{role}: {pl}" if pl and pl.lower() != role.lower() else role) + left(b))
         print(f"[focus {c}] {len(res)} rows, +{len(roles) - n0} new holders", flush=True)
-    for c in WAVE1 + WAVE2:
+    for c in WAVE1 + WAVE2 + WAVE3:
         n0 = len(roles)
         res = sparql(q_focus_wide(c, dated=c in WAVE2))
         if res is None:
@@ -360,7 +364,7 @@ def main():
         for b in res:
             t = {"P169": "CEO", "P488": "Chair", "P1037": "Director"}.get(v(b, "prop").rsplit("/", 1)[-1], "Executive")
             roles.setdefault(v(b, "p").rsplit("/", 1)[-1], set()).add(f"State company: {t}, {v(b, 'orgl')}" + left(b))
-        print(f"[wave{1 if c in WAVE1 else 2} {c}] +{len(roles) - n0} new holders", flush=True)
+        print(f"[wave{1 if c in WAVE1 else 2 if c in WAVE2 else 3} {c}] +{len(roles) - n0} new holders", flush=True)
     qids = list(roles)
     for i in range(0, len(qids), 300):
         res = sparql(q_details(qids[i:i + 300]))
