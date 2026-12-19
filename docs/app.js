@@ -14,6 +14,17 @@
     possible: { big: "Possible PEP", sub: "A similar name belongs to a politically exposed person. Compare DOB and nationality." },
   };
 
+  const PEP_YEARS = 10;
+  /* current = a role with no end date; former = left within 10 years (still a PEP);
+     info = left more than 10 years ago (note only). Heads of state never drop to "info". */
+  function pepStatus(r) {
+    const roles = r.p || [];
+    const years = roles.map((p) => (p.match(/\(left (\d{4})\)/) || [])[1]).map(Number);
+    if (roles.some((p, i) => !years[i])) return { flag: true, kind: "current" };
+    const last = Math.max(...years), ago = new Date().getFullYear() - last;
+    if (roles.some((p) => /head of state/i.test(p))) return { flag: true, kind: "former", left: last };
+    return ago <= PEP_YEARS ? { flag: true, kind: "former", left: last } : { flag: false, kind: "info", left: last };
+  }
   // Top PEP record is a family member rather than the office holder.
   function pepText(c) {
     const t = PEP_TXT[c.pepLevel];
@@ -99,7 +110,11 @@
       const opts = { type: input.type, dob: input.type === "P" ? input.dob : "", limit: 8 };
       const res = M.search(INDEX, input.name, opts);
       const pres = input.type === "P" ? M.search(PEPIDX, input.name, { ...opts, limit: 5 }) : { results: [] };
-      const pep = pres.results.filter((x) => x.score >= PEP_MIN);
+      const pepAll = pres.results.filter((x) => x.score >= PEP_MIN);
+      // Former PEPs (Egor, 19.12.2026): left office 10+ years ago -> information note only, no flag;
+      // heads of state stay flagged for life.
+      const pep = pepAll.filter((x) => pepStatus(x.record).flag);
+      const pepInfo = pepAll.filter((x) => !pepStatus(x.record).flag);
       // Alias bridge: a strong PEP match carries the person's names in other scripts (Wikidata
       // labels). Re-screen sanctions with them, so "Ким Чен Ын" finds the Latin "KIM Jong Un".
       const seen = new Map(res.results.map((x) => [x.record.src + x.record.i, x]));
@@ -122,6 +137,7 @@
         id: reportId(), at: new Date().toISOString(), input, verdict: res.verdict,
         results: res.results.map((x) => ({ score: x.score, matchedName: x.matchedName, dobNote: x.dobNote, record: x.record })),
         pep: pep.map((x) => ({ score: x.score, matchedName: x.matchedName, dobNote: x.dobNote, record: x.record })), pepLevel,
+        pepInfo: pepInfo.map((x) => ({ score: x.score, matchedName: x.matchedName, record: x.record })),
         ms: Math.round(performance.now() - t0), decision: null, rationale: "", media: { status: "not run", count: 0, articles: [], opened: [] },
         lists: snapshotLists(),
       };
@@ -201,11 +217,14 @@
     $("#cand-title").textContent = c.results.length ? "Closest records (score 0–100)" : "No records scored above 70";
     $("#cands").innerHTML = c.results.map((x, i) => candHtml(x, i, false)).join("");
     const pv = c.pepLevel && pepText(c);
-    $("#pep-box").classList.toggle("hidden", !pv);
-    if (pv) {
-      $("#pep-box").innerHTML = `<div class="verdict pep"><div class="big">${pv.big}</div><div class="sub">${pv.sub}</div></div>
-        <ol class="cands">${c.pep.map((x, i) => candHtml(x, i, true)).join("")}</ol>`;
-    }
+    const info = c.pepInfo || [];
+    $("#pep-box").classList.toggle("hidden", !pv && !info.length);
+    $("#pep-box").innerHTML = (pv ? `<div class="verdict pep"><div class="big">${pv.big}</div><div class="sub">${pv.sub}</div></div>
+        <ol class="cands">${c.pep.map((x, i) => candHtml(x, i, true)).join("")}</ol>` : "") +
+      (info.length ? `<p class="small muted"><b>For information:</b> ${info.map((x) => `${esc(x.record.n[0])} held ${esc((x.record.p || [])[0] || "a public office")}`).join("; ")}. Left office more than ${PEP_YEARS} years ago, so not flagged as a PEP.</p>` : "");
+    $("#edd-box").classList.toggle("hidden", !c.pepLevel);
+    document.querySelectorAll("#edd-box input[type=checkbox]").forEach((x) => (x.checked = false));
+    $("#approver").value = "";
     const sanc = c.lists.filter((s) => s.key !== "pep");
     const oldest = sanc.map((s) => s.fetchedAt).filter(Boolean).sort()[0];
     const warn = mandatoryWarnings(c.lists);
@@ -306,6 +325,17 @@
         : "PEP: record the enhanced due diligence done (at least 10 characters) before proceeding.";
       return;
     }
+    if (current.pepLevel && d === "Proceed") {
+      const boxes = [...document.querySelectorAll("#edd-box input[type=checkbox]")];
+      const appr = $("#approver").value.trim();
+      if (boxes.some((x) => !x.checked) || appr.length < 2) {
+        $("#dec-err").textContent = "PEP: tick all enhanced due diligence steps and enter who approved (senior management / compliance officer) before proceeding.";
+        return;
+      }
+      current.edd = { steps: boxes.map((x) => x.dataset.step), approver: appr, at: new Date().toISOString() };
+    } else if (current.pepLevel && d === "Escalate") {
+      current.edd = { steps: [], approver: "", escalatedTo: $("#approver").value.trim(), at: new Date().toISOString() };
+    }
     current.decision = d;
     current.rationale = rat;
     current.decidedAt = new Date().toISOString();
@@ -364,6 +394,12 @@
         </tbody></table>` : c.input.type === "P" ? "<p>No PEP match scored 85 or above.</p>" : "<p>Not applicable (company).</p>"}
       <h2>Adverse media</h2>
       ${reportMedia(c)}
+      ${c.pepInfo && c.pepInfo.length ? `<p class="small">For information: ${c.pepInfo.map((x) => `${esc(x.record.n[0])} held ${esc((x.record.p || [])[0] || "a public office")}`).join("; ")} (left office more than ${PEP_YEARS} years ago; not flagged).</p>` : ""}
+      ${c.edd && c.edd.approver ? `<h2>Enhanced due diligence (PEP)</h2>
+        <p class="small">Cabinet Resolution No. 134 of 2025, Art. 16 measures confirmed before proceeding:</p>
+        <ul class="small">${c.edd.steps.map((s) => `<li>✓ ${esc(s)}</li>`).join("")}</ul>
+        <dl class="kv"><dt>Approved by</dt><dd><b>${esc(c.edd.approver)}</b></dd><dt>Approved at</dt><dd>${fmt(c.edd.at)}</dd></dl>` : ""}
+      ${c.edd && c.edd.escalatedTo ? `<p><b>Escalated to:</b> ${esc(c.edd.escalatedTo)}</p>` : ""}
       <h2>Decision</h2>
       <dl class="kv">
         <dt>Decision</dt><dd><b>${esc(c.decision || "—")}</b></dd>
@@ -407,11 +443,11 @@
     show("report");
   });
   $("#btn-export").addEventListener("click", () => {
-    const rows = [["report_id", "screened_at", "name", "type", "dob", "country", "client_ref", "user", "result", "top_score", "top_match", "top_list", "pep", "adverse_media", "decision", "rationale"]];
+    const rows = [["report_id", "screened_at", "name", "type", "dob", "country", "client_ref", "user", "result", "top_score", "top_match", "top_list", "pep", "adverse_media", "decision", "rationale", "approved_by"]];
     for (const c of getHistory()) {
       const t = c.results[0];
       rows.push([c.id, c.at, c.input.name, c.input.type, c.input.dob, c.input.country, c.input.ref, c.input.user, c.verdict,
-        t ? Math.round(t.score * 100) : "", t ? t.record.n[0] : "", t ? srcLabel(t.record.src) : "", c.pepLevel || "", c.media ? mediaSummary(c.media) : "Not checked", c.decision || "", c.rationale || ""]);
+        t ? Math.round(t.score * 100) : "", t ? t.record.n[0] : "", t ? srcLabel(t.record.src) : "", c.pepLevel || "", c.media ? mediaSummary(c.media) : "Not checked", c.decision || "", c.rationale || "", (c.edd && (c.edd.approver || c.edd.escalatedTo)) || ""]);
     }
     const csv = rows.map((r) => r.map((x) => `"${String(x == null ? "" : x).replace(/"/g, '""')}"`).join(",")).join("\r\n");
     const a = document.createElement("a");

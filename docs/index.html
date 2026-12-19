@@ -73,6 +73,15 @@
         <button data-dec="Escalate" class="dec yellow">Escalate</button>
         <button data-dec="Reject" class="dec red">Reject</button>
       </div>
+      <div id="edd-box" class="hidden edd">
+        <p class="small"><b>PEP — enhanced due diligence</b> (Cabinet Resolution No. 134 of 2025, Art. 16). Required before Proceed:</p>
+        <label class="chk"><input type="checkbox" data-step="Senior management approval obtained for the business relationship"> Senior management approval obtained</label>
+        <label class="chk"><input type="checkbox" data-step="Source of funds established"> Source of funds established</label>
+        <label class="chk"><input type="checkbox" data-step="Source of wealth established"> Source of wealth established</label>
+        <label class="chk"><input type="checkbox" data-step="Enhanced ongoing monitoring of the relationship applied"> Enhanced ongoing monitoring applied</label>
+        <label>Approved by (senior management / compliance officer) — or escalated to
+          <input id="approver" placeholder="Full name and role"></label>
+      </div>
       <label>Rationale <span class="muted" id="rat-hint">(required, except Proceed on a clear result)</span>
         <textarea id="rationale" rows="3" placeholder="e.g. Different DOB (1990 vs 1971) and nationality; false positive."></textarea></label>
       <p id="dec-err" class="err"></p>
