@@ -1,12 +1,12 @@
 {
- "built_at": "2026-12-18T21:18:07+00:00",
+ "built_at": "2026-12-19T00:29:16+00:00",
  "sources": {
   "ofac_sdn": {
    "label": "OFAC SDN (USA)",
    "url": "https://sanctionslistservice.ofac.treas.gov/api/PublicationPreview/exports/SDN.XML",
    "count": 19635,
    "published": "2026-12-18",
-   "fetched_at": "2026-12-18T21:18:07+00:00",
+   "fetched_at": "2026-12-19T00:29:16+00:00",
    "status": "ok",
    "sha256": "e4af570030c63e436e02d9c42f6136a0f1cde1530d848c07e4ba3b1c6e2475ee",
    "changes": {
@@ -19,7 +19,7 @@
     ],
     "added": 33,
     "removed": 15,
-    "since": "2026-12-11",
+    "since": "2026-12-12",
     "recent": [
      [
       "Gustavo Renan ROCA SANCHEZ",
@@ -131,6 +131,10 @@
     [
      "2026-12-18T21:18:07+00:00",
      "ok"
+    ],
+    [
+     "2026-12-19T00:29:16+00:00",
+     "ok"
     ]
    ],
    "full_count": 19635
@@ -140,14 +144,14 @@
    "url": "https://sanctionslistservice.ofac.treas.gov/api/PublicationPreview/exports/CONSOLIDATED.XML",
    "count": 486,
    "published": "2026-11-04",
-   "fetched_at": "2026-12-18T21:18:07+00:00",
+   "fetched_at": "2026-12-19T00:29:16+00:00",
    "status": "ok",
    "sha256": "213ad55e55a72615cb062e91273fca43b069c6de40e891a48633f838b52b5df9",
    "changes": {
     "events": [],
     "added": 0,
     "removed": 0,
-    "since": "2026-12-11",
+    "since": "2026-12-12",
     "recent": []
    },
    "history": [
@@ -157,6 +161,10 @@
     ],
     [
      "2026-12-18T21:18:07+00:00",
+     "ok"
+    ],
+    [
+     "2026-12-19T00:29:16+00:00",
      "ok"
     ]
    ],
@@ -166,15 +174,15 @@
    "label": "UN Security Council Consolidated List",
    "url": "https://scsanctions.un.org/resources/xml/en/consolidated.xml",
    "count": 1008,
-   "published": "2026-12-18",
-   "fetched_at": "2026-12-18T21:18:07+00:00",
+   "published": "2026-12-19",
+   "fetched_at": "2026-12-19T00:29:16+00:00",
    "status": "ok",
    "sha256": "1bab354d7012b036722f80cfee32b826e05b22a2d9d08868e8fa42d3841a2cee",
    "changes": {
     "events": [],
     "added": 0,
     "removed": 0,
-    "since": "2026-12-11",
+    "since": "2026-12-12",
     "recent": []
    },
    "history": [
@@ -184,6 +192,10 @@
     ],
     [
      "2026-12-18T21:18:07+00:00",
+     "ok"
+    ],
+    [
+     "2026-12-19T00:29:16+00:00",
      "ok"
     ]
    ],
@@ -194,14 +206,14 @@
    "url": "https://www.sanctionsmap.eu/ (fallback: EC FSF server unavailable)",
    "count": 6210,
    "published": "",
-   "fetched_at": "2026-12-18T21:18:07+00:00",
+   "fetched_at": "2026-12-19T00:29:16+00:00",
    "status": "partial",
    "sha256": "1d32dffeecc0a9152007f3dc12d457931fc9ac34c32485c9f768e55158db6cdf",
    "changes": {
     "events": [],
     "added": 0,
     "removed": 0,
-    "since": "2026-12-11",
+    "since": "2026-12-12",
     "recent": []
    },
    "history": [
@@ -211,6 +223,10 @@
     ],
     [
      "2026-12-18T21:18:07+00:00",
+     "ok"
+    ],
+    [
+     "2026-12-19T00:29:16+00:00",
      "ok"
     ]
    ],
@@ -221,14 +237,14 @@
    "url": "https://sanctionslist.fcdo.gov.uk/docs/UK-Sanctions-List.csv",
    "count": 6479,
    "published": "2026-12-17",
-   "fetched_at": "2026-12-18T21:18:07+00:00",
+   "fetched_at": "2026-12-19T00:29:16+00:00",
    "status": "ok",
    "sha256": "f7f28ab11576bd48c387a80bf6dd835340158f7b04b63ea5d9b4499261615264",
    "changes": {
     "events": [],
     "added": 0,
     "removed": 0,
-    "since": "2026-12-11",
+    "since": "2026-12-12",
     "recent": []
    },
    "history": [
@@ -239,6 +255,10 @@
     [
      "2026-12-18T21:18:07+00:00",
      "ok"
+    ],
+    [
+     "2026-12-19T00:29:16+00:00",
+     "ok"
     ]
    ],
    "full_count": 6479
@@ -248,7 +268,7 @@
    "url": "https://data.trade.gov/downloadable_consolidated_screening_list/v1/consolidated.json",
    "count": 6265,
    "published": "",
-   "fetched_at": "2026-12-18T21:18:07+00:00",
+   "fetched_at": "2026-12-19T00:29:16+00:00",
    "status": "ok",
    "sha256": "a3474039a97658cb8dbadc1c77467ab605632d62b29185124f6c02fa4a52dff3",
    "changes": {
@@ -261,7 +281,7 @@
     ],
     "added": 48,
     "removed": 1,
-    "since": "2026-12-11",
+    "since": "2026-12-12",
     "recent": [
      [
       "Megaspeed International Sdn. Bhd.",
@@ -373,6 +393,10 @@
     [
      "2026-12-18T21:18:07+00:00",
      "ok"
+    ],
+    [
+     "2026-12-19T00:29:16+00:00",
+     "ok"
     ]
    ],
    "full_count": 6265
@@ -382,14 +406,14 @@
    "url": "https://www.sesam.search.admin.ch/sesam-search-web/pages/downloadXmlGesamtliste.xhtml?lang=en&action=downloadXmlGesamtlisteAction",
    "count": 19321,
    "published": "2026-12-12",
-   "fetched_at": "2026-12-18T21:18:07+00:00",
+   "fetched_at": "2026-12-19T00:29:16+00:00",
    "status": "ok",
    "sha256": "d3f88286b4e20a41728e4151f4a74aa19c70b5f5da5bfddc9dd9bf387cd2972e",
    "changes": {
     "events": [],
     "added": 0,
     "removed": 0,
-    "since": "2026-12-11",
+    "since": "2026-12-12",
     "recent": []
    },
    "history": [
@@ -399,6 +423,10 @@
     ],
     [
      "2026-12-18T21:18:07+00:00",
+     "ok"
+    ],
+    [
+     "2026-12-19T00:29:16+00:00",
      "ok"
     ]
    ],
@@ -409,14 +437,14 @@
    "url": "https://www.international.gc.ca/world-monde/assets/office_docs/international_relations-relations_internationales/sanctions/sema-lmes.xml",
    "count": 5830,
    "published": "",
-   "fetched_at": "2026-12-18T21:18:07+00:00",
+   "fetched_at": "2026-12-19T00:29:16+00:00",
    "status": "ok",
    "sha256": "d8272270870ec522f788788e080de795dd2bfa5fd2a35310b9a6b5a39c1a7913",
    "changes": {
     "events": [],
     "added": 0,
     "removed": 0,
-    "since": "2026-12-11",
+    "since": "2026-12-12",
     "recent": []
    },
    "history": [
@@ -426,6 +454,10 @@
     ],
     [
      "2026-12-18T21:18:07+00:00",
+     "ok"
+    ],
+    [
+     "2026-12-19T00:29:16+00:00",
      "ok"
     ]
    ],
@@ -436,14 +468,14 @@
    "url": "https://www.dfat.gov.au/sites/default/files/Australian_Sanctions_Consolidated_List.xlsx",
    "count": 4024,
    "published": "",
-   "fetched_at": "2026-12-18T21:18:07+00:00",
+   "fetched_at": "2026-12-19T00:29:16+00:00",
    "status": "ok",
    "sha256": "6f53b59015c871bcd9d70fcb4f0225bcb1a76ab6067d8610c33f581b6853e9bf",
    "changes": {
     "events": [],
     "added": 0,
     "removed": 0,
-    "since": "2026-12-11",
+    "since": "2026-12-12",
     "recent": []
    },
    "history": [
@@ -453,6 +485,10 @@
     ],
     [
      "2026-12-18T21:18:07+00:00",
+     "ok"
+    ],
+    [
+     "2026-12-19T00:29:16+00:00",
      "ok"
     ]
    ],
@@ -463,14 +499,14 @@
    "url": "https://www.uaeiec.gov.ae/API/Upload/DownloadFile?FileID=b60dd6ac-8ac3-4d0b-806a-377a571130e7",
    "count": 311,
    "published": "",
-   "fetched_at": "2026-12-18T21:18:07+00:00",
+   "fetched_at": "2026-12-19T00:29:16+00:00",
    "status": "ok",
    "sha256": "c23fa6f23b90bcc4eab4e322750df1bfb6d278c42e7eb55b847033535369f58f",
    "changes": {
     "events": [],
     "added": 0,
     "removed": 0,
-    "since": "2026-12-11",
+    "since": "2026-12-12",
     "recent": []
    },
    "history": [
@@ -480,6 +516,10 @@
     ],
     [
      "2026-12-18T21:18:07+00:00",
+     "ok"
+    ],
+    [
+     "2026-12-19T00:29:16+00:00",
      "ok"
     ]
    ],
