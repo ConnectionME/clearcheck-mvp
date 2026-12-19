@@ -10,10 +10,7 @@ jobs:
         run: |
           import requests, re
           UA={"User-Agent":"Mozilla/5.0 (compatible; ClearCheck-MVP PEP builder)","Accept":"application/json","Accept-Language":"ru"}
-          for u in ["https://parliament.gov.uz/api/v1/structure/deputy/list/?page=1","https://parliament.gov.uz/api/v1/structure/deputy/list/",
-                    "https://parliament.gov.uz/api/v1/structure/deputy/alphabetical/","https://parliament.gov.uz/api/v1/structure/members/",
-                    "https://senat.uz/api/v1/site/person/leader/","https://senat.uz/api/v1/site/senators/","https://senat.uz/api/v1/site/person/senators/",
-                    "https://senat.uz/api/v1/site/person/","https://kadr.e-senat.uz/api/v1/user/open-data/"]:
+          for u in ["https://senat.uz/api/v1/site/person/senators/1","https://senat.uz/api/v1/site/person/senators/0","https://senat.uz/api/v1/site/person/leadership/","https://senat.uz/api/v1/site/person/leaders/","https://senat.uz/api/v1/site/regions/","https://senat.uz/api/v1/site/region/","https://senat.uz/api/v1/site/person/list/","https://senat.uz/api/v1/site/person/senators/?page=1","https://senat.uz/api/v1/site/person/all/"]:
               try:
                   r=requests.get(u,headers=UA,timeout=40); print("URL",u,r.status_code,len(r.text),re.sub(r"\s+"," ",r.text[:700]),flush=True)
               except Exception as e: print("URL",u,"ERR",e)
