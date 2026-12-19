@@ -9,15 +9,11 @@ jobs:
       - shell: python
         run: |
           import requests, re
-          UA={"User-Agent":"Mozilla/5.0 (compatible; ClearCheck-MVP PEP builder)"}
-          for site,page in [("https://parliament.gov.uz","/ru/deputies"),("https://senat.uz","/ru/senators"),("https://gov.uz","/ru/pages/government")]:
-              h=requests.get(site+page,headers=UA,timeout=40).text
-              js=sorted(set(re.findall(r'(?:src|href)="(/(?:_nuxt|_next)/[^"]+\.js)"',h)))
-              print("SITE",site,len(js),flush=True)
-              hosts=set(); eps=set()
-              for j in js[:60]:
-                  t=requests.get(site+j,headers=UA,timeout=40).text
-                  hosts|=set(re.findall(r'https?://[a-z0-9.\-]+\.(?:uz|com)(?:/[a-z0-9_\-/]*)?',t))
-                  eps|=set(re.findall(r'["`/]((?:api/)?[a-z\-_/]*(?:deput|senator|member|government|leader|rahbar|okrug)[a-z\-_/]*)["`?]',t))
-              print("  HOSTS",sorted(hosts)[:40],flush=True)
-              print("  EPS",sorted(eps)[:60],flush=True)
+          UA={"User-Agent":"Mozilla/5.0 (compatible; ClearCheck-MVP PEP builder)","Accept":"application/json","Accept-Language":"ru"}
+          for u in ["https://parliament.gov.uz/api/v1/structure/deputy/list/?page=1","https://parliament.gov.uz/api/v1/structure/deputy/list/",
+                    "https://parliament.gov.uz/api/v1/structure/deputy/alphabetical/","https://parliament.gov.uz/api/v1/structure/members/",
+                    "https://senat.uz/api/v1/site/person/leader/","https://senat.uz/api/v1/site/senators/","https://senat.uz/api/v1/site/person/senators/",
+                    "https://senat.uz/api/v1/site/person/","https://kadr.e-senat.uz/api/v1/user/open-data/"]:
+              try:
+                  r=requests.get(u,headers=UA,timeout=40); print("URL",u,r.status_code,len(r.text),re.sub(r"\s+"," ",r.text[:700]),flush=True)
+              except Exception as e: print("URL",u,"ERR",e)
