@@ -473,7 +473,7 @@
       const I = SRC.info(k), f = SRC.freshness(k, s), ch = s.changes, h = s.history || [];
       const [ic, col] = ICON[f] || ["?", "yellow"];
       const changed = s.content_changed_at || s.published || "";
-      const tech = f === "current" || f === "partial" ? `Checked ${ago(s.fetched_at)} · download ok` : f === "failed" ? "Not downloaded yet" : `Last successful download ${ago(s.fetched_at)}`;
+      const tech = s.mode === "snapshot" ? `Checked ${ago(s.fetched_at)} · official server down: last full file ${esc(s.published || "")} + new listings` : f === "current" || f === "partial" ? `Checked ${ago(s.fetched_at)} · download ok` : f === "failed" ? "Not downloaded yet" : `Last successful download ${ago(s.fetched_at)}`;
       return `<tr><td><b>${esc(s.label)}</b>${I.mandatory ? ' <span class="tag mand">Mandatory in UAE</span>' : ""}<br><span class="small">${esc(I.owner)}</span>${I.home ? ` · <a class="small" href="${esc(I.home)}" target="_blank" rel="noopener noreferrer">official page ↗</a>` : ""}
         <details class="small"><summary>Details</summary>
           ${I.coverage ? `<p><b>Coverage:</b> ${esc(I.coverage)}</p>` : ""}
