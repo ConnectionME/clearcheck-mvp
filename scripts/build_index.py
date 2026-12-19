@@ -773,6 +773,10 @@ def track_changes(prevm: dict, entries: list, old_ids: set, now: str) -> dict:
         new_ids = {e["i"] for e in entries}
         added = [e for e in entries if e["i"] not in old_ids]
         removed = len(old_ids - new_ids)
+        # an ID-scheme switch (e.g. EU fallback <-> EC file) is not a real change
+        rebase = len(added) > 0.5 * len(entries) and removed > 0.5 * len(old_ids)
+        if rebase:
+            added, removed = [], 0
         if added or removed:
             events.append([now, len(added), removed])
         recent = ([[e["n"][0], e["i"], now] for e in added[:20]] + recent)[:20]
