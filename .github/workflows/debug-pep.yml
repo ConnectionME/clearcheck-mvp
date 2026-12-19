@@ -1,0 +1,22 @@
+name: debug-pep
+on:
+  push:
+    paths: [".github/workflows/debug-pep.yml"]
+jobs:
+  d:
+    runs-on: ubuntu-latest
+    steps:
+      - shell: python
+        run: |
+          import requests, re
+          UA={"User-Agent":"Mozilla/5.0 (compatible; ClearCheck-MVP PEP builder)"}
+          for u in ["https://data.europarl.europa.eu/api/v2/meps/show-current?format=application%2Fld%2Bjson&offset=0&limit=3",
+                    "https://members-api.parliament.uk/api/Members/Search?House=1&IsCurrentMember=true&skip=0&take=2",
+                    "https://parliament.gov.uz/ru/deputies", "https://parliament.gov.uz/en", "https://senat.uz/ru/members", "https://senat.uz/en",
+                    "https://gov.uz/ru/pages/government", "https://gov.uz/en", "https://president.uz/ru/pages/view/government", "https://data.egov.uz/eng",
+                    "https://lex.uz/ru"]:
+              try:
+                  r=requests.get(u,headers=UA,timeout=40)
+                  t=re.sub(r"\s+"," ",r.text)
+                  print("URL",u,r.status_code,len(r.text),r.url,t[:500],flush=True)
+              except Exception as e: print("URL",u,"ERR",type(e).__name__,str(e)[:150],flush=True)
