@@ -42,6 +42,11 @@ FSU = ["Q159", "Q212", "Q184", "Q217", "Q232", "Q265", "Q813", "Q863", "Q874",
 # Wave 1 deeper coverage (Egor, 18.12.2026): Russia, Uzbekistan, Turkey; federal level only.
 WAVE1 = ["Q159", "Q265", "Q43"]
 FOCUS = FSU + GCC + ["Q43"]
+# Wave 2 (Egor, 19.12.2026): EU-27, UK, Switzerland: all national offices, dated terms only
+# (Wikidata holds many undated historic office holders for these countries).
+WAVE2 = ["Q40", "Q31", "Q219", "Q224", "Q229", "Q213", "Q35", "Q191", "Q33", "Q142", "Q183", "Q41", "Q28",
+         "Q27", "Q38", "Q211", "Q37", "Q32", "Q233", "Q55", "Q36", "Q45", "Q218", "Q214", "Q215", "Q29", "Q34",
+         "Q145", "Q39", "Q458"]
 
 PERSON_FIELDS = """
   OPTIONAL { ?p rdfs:label ?en FILTER(LANG(?en)="en") }
@@ -94,15 +99,18 @@ HEAD_WORDS = ("governor", "head of", "mayor", "akim", "hokim", "khokim", "presid
 REL = {"P26": "spouse", "P40": "child", "P22": "father", "P25": "mother"}
 
 
-def q_focus_wide(country: str) -> str:
-    """Wave 1 (deeper coverage) for a country: any office whose jurisdiction is the country itself
-    (federal level). Dated after CUTOFF or undated."""
+def q_focus_wide(country: str, dated: bool = False) -> str:
+    """Wave 1/2 (deeper coverage) for a country: any office whose jurisdiction is the country itself
+    (federal level). Wave 1: dated after CUTOFF or undated. Wave 2 (dated=True): dated terms only."""
+    flt = (f'(BOUND(?end) && ?end >= "{CUTOFF}"^^xsd:dateTime) || (!BOUND(?end) && BOUND(?start) && ?start >= "1995-01-01"^^xsd:dateTime)'
+           if dated else f'!BOUND(?end) || ?end >= "{CUTOFF}"^^xsd:dateTime')
     return f"""SELECT DISTINCT ?p ?posl ?lvl ?end WHERE {{
   ?pos wdt:P1001 wd:{country} .
   BIND("n" AS ?lvl)
   ?p p:P39 ?st . ?st ps:P39 ?pos .
   OPTIONAL {{ ?st pq:P582 ?end }}
-  FILTER(!BOUND(?end) || ?end >= "{CUTOFF}"^^xsd:dateTime)
+  OPTIONAL {{ ?st pq:P580 ?start }}
+  FILTER({flt})
   ?pos rdfs:label ?posl FILTER(LANG(?posl)="en")
 }}"""
 
@@ -181,6 +189,104 @@ def left(b):
     return f" (left {e})" if e.isdigit() and int(e) < 2026 else ""
 
 
+CY2LAT = dict(zip("абвгдеёжзийклмнопрстуфхцчшщъыьэюяўқғҳ",
+                  ["a", "b", "v", "g", "d", "e", "e", "zh", "z", "i", "y", "k", "l", "m", "n", "o", "p", "r", "s", "t",
+                   "u", "f", "kh", "ts", "ch", "sh", "shch", "", "y", "", "e", "yu", "ya", "o", "q", "g", "h"]))
+
+
+def latin(s: str) -> str:
+    return "".join(CY2LAT.get(ch, CY2LAT.get(ch.lower(), ch).capitalize() if ch.isupper() and ch.lower() in CY2LAT else ch)
+                   for ch in s)
+
+
+def norm_name(s: str) -> str:
+    import re
+    t = latin(s).lower()
+    toks = sorted(x for x in re.split(r"[^a-z]+", t) if len(x) > 1)
+    return " ".join(toks[:2]) if len(toks) >= 2 else " ".join(toks)
+
+
+def http_json(url: str):
+    for attempt in range(3):
+        try:
+            r = requests.get(url, headers={"User-Agent": UA, "Accept": "application/json"}, timeout=60)
+            r.raise_for_status()
+            return r.json()
+        except Exception:
+            if attempt == 2:
+                raise
+            time.sleep(10)
+
+
+def official_uz():
+    """Legislative Chamber (parliament.gov.uz) and Senate (senat.uz) of Uzbekistan: official site APIs."""
+    out = []
+    for d in http_json("https://parliament.gov.uz/api/v1/structure/deputy/list/"):
+        cy = " ".join(x for x in (d.get("last_name"), d.get("first_name"), d.get("middle_name")) if x)
+        short = " ".join(x for x in (d.get("first_name"), d.get("last_name")) if x)
+        out.append({"id": f"UZ-LC-{d['id']}", "names": [latin(cy), latin(short)], "orig": [cy],
+                    "country": "Uzbekistan", "url": f"https://parliament.gov.uz/ru/deputies/{d.get('id')}",
+                    "role": "Legislative Chamber of Uzbekistan: " + ((d.get("work_place") or "Deputy").strip()[:150])})
+    page, n = 1, 0
+    while page < 30:
+        js = http_json(f"https://senat.uz/api/v1/site/person/list/?page={page}")
+        res = (js.get("data") or {}).get("results") or []
+        for d in res:
+            cy = d.get("full_name", "").strip()
+            if not cy:
+                continue
+            parts = cy.split()
+            out.append({"id": f"UZ-SN-{d['id']}", "names": [latin(cy)] + ([latin(parts[1] + " " + parts[0])] if len(parts) > 1 else []),
+                        "orig": [cy], "country": "Uzbekistan", "url": "https://senat.uz/ru/senators",
+                        "role": "Senate of Uzbekistan: " + ((d.get("work_place") or "Senator").strip()[:150])})
+        n += len(res)
+        if not res or n >= (js.get("data") or {}).get("count", 0):
+            break
+        page += 1
+    return out
+
+
+def official_ep():
+    """European Parliament open data: current MEPs."""
+    out, off = [], 0
+    while off < 2000:
+        js = http_json(f"https://data.europarl.europa.eu/api/v2/meps/show-current?format=application%2Fld%2Bjson&offset={off}&limit=100")
+        rows = js.get("data") or []
+        for d in rows:
+            name = " ".join(x for x in (d.get("givenName"), d.get("familyName")) if x) or d.get("label", "")
+            out.append({"id": f"EP-{d.get('identifier')}", "names": [name], "country": d.get("api:country-of-representation", ""),
+                        "url": f"https://www.europarl.europa.eu/meps/en/{d.get('identifier')}",
+                        "role": f"Member of the European Parliament ({d.get('api:country-of-representation', '')})"})
+        if len(rows) < 100:
+            break
+        off += 100
+    return out
+
+
+def official_uk():
+    """UK Parliament Members API: current MPs (House 1) and members of the House of Lords (House 2)."""
+    import re
+    out = []
+    for house, label in ((1, "UK House of Commons: MP"), (2, "UK House of Lords: member")):
+        skip = 0
+        while skip < 2000:
+            js = http_json(f"https://members-api.parliament.uk/api/Members/Search?House={house}&IsCurrentMember=true&skip={skip}&take=20")
+            items = js.get("items") or []
+            for it in items:
+                m = it.get("value") or {}
+                nm = m.get("nameDisplayAs", "")
+                nm = re.sub(r"^(Mr|Mrs|Ms|Miss|Dr|Sir|Dame|Lord|Lady|Baroness|Baron|Viscount|Earl|Countess|Marquess|Duke|The)\.?\s+", "", nm)
+                nm = re.sub(r"\s+of\s+.*$", "", nm).strip()
+                frm = ((m.get("latestHouseMembership") or {}).get("membershipFrom") or "").strip()
+                out.append({"id": f"UK-{m.get('id')}", "names": [nm], "country": "United Kingdom",
+                            "url": f"https://members.parliament.uk/member/{m.get('id')}/contactinformation",
+                            "role": label + (f" for {frm}" if house == 1 and frm else "")})
+            if len(items) < 20:
+                break
+            skip += 20
+    return out
+
+
 def main():
     people: dict[str, dict] = {}
 
@@ -228,9 +334,9 @@ def main():
                 continue
             roles.setdefault(qid, set()).add((f"{role}: {pl}" if pl and pl.lower() != role.lower() else role) + left(b))
         print(f"[focus {c}] {len(res)} rows, +{len(roles) - n0} new holders", flush=True)
-    for c in WAVE1:
+    for c in WAVE1 + WAVE2:
         n0 = len(roles)
-        res = sparql(q_focus_wide(c))
+        res = sparql(q_focus_wide(c, dated=c in WAVE2))
         if res is None:
             failed += 1
         for b in (res or []):
@@ -246,7 +352,7 @@ def main():
                 role = "Public office"
             roles.setdefault(v(b, "p").rsplit("/", 1)[-1], set()).add(f"{role}: {pl}" + left(b))
         res = []
-        for br in ("soe", "owned"):
+        for br in (("soe", "owned") if c in WAVE1 else ()):
             r = sparql(q_soe(c, br))
             if r is None:
                 failed += 1
@@ -254,7 +360,7 @@ def main():
         for b in res:
             t = {"P169": "CEO", "P488": "Chair", "P1037": "Director"}.get(v(b, "prop").rsplit("/", 1)[-1], "Executive")
             roles.setdefault(v(b, "p").rsplit("/", 1)[-1], set()).add(f"State company: {t}, {v(b, 'orgl')}" + left(b))
-        print(f"[wave1 {c}] +{len(roles) - n0} new holders", flush=True)
+        print(f"[wave{1 if c in WAVE1 else 2} {c}] +{len(roles) - n0} new holders", flush=True)
     qids = list(roles)
     for i in range(0, len(qids), 300):
         res = sparql(q_details(qids[i:i + 300]))
@@ -299,6 +405,29 @@ def main():
                 people[rq]["r"] = kind
     print(f"[relatives] +{len(people) - n0} family members; failed batches: {failed}", flush=True)
 
+    # Official parliament registers: add sitting members Wikidata does not have yet.
+    known = set()
+    for e in people.values():
+        for nm in list(e["n"]) + list(e["o"]):
+            known.add(norm_name(nm))
+    for fn in (official_uz, official_ep, official_uk):
+        try:
+            got = fn()
+        except Exception as ex:
+            print(f"[{fn.__name__}] failed: {type(ex).__name__}: {ex}"[:200], flush=True)
+            continue
+        added = 0
+        for rec in got:
+            rec["names"] = [n for n in rec["names"] if len(n.split()) >= 2]  # one-word names (e.g. peers' titles) cause false hits
+            if not rec["names"] or any(norm_name(n) in known for n in rec["names"]):
+                continue
+            people[rec["id"]] = {"i": rec["id"], "t": "P", "n": set(rec["names"]), "o": set(rec.get("orig", [])),
+                                 "d": set(), "c": {rec["country"]}, "p": {rec["role"]}, "u": rec["url"]}
+            for n in rec["names"]:
+                known.add(norm_name(n))
+            added += 1
+        print(f"[{fn.__name__}] {len(got)} sitting members, +{added} not in Wikidata", flush=True)
+
     out = []
     for e in people.values():
         names = sorted(e["n"]) or sorted(e["o"])
@@ -311,6 +440,7 @@ def main():
         ps = {r for r in e["p"] if not (" (left " in r and r.split(" (left ")[0] in e["p"])}
         rec["p"] = sorted(ps, key=lambda r: (" (left " in r, r))[:2]
         if e.get("r"): rec["r"] = e["r"]
+        if e.get("u"): rec["u"] = e["u"]
         out.append(rec)
     if len(out) < 1000:
         raise SystemExit(f"only {len(out)} PEPs; refusing to overwrite")

@@ -167,8 +167,8 @@
     const h = (Date.now() - new Date(iso).getTime()) / 36e5;
     return h < 1 ? "less than 1 hour ago" : h < 48 ? Math.round(h) + " hours ago" : Math.round(h / 24) + " days ago";
   }
-  function recLinkHtml(k, id) {
-    const l = SRC.recordLink(k, id);
+  function recLinkHtml(k, id, url) {
+    const l = SRC.recordLink(k, id, url);
     if (!l) return "";
     return l.exact ? `<a href="${esc(l.url)}" target="_blank" rel="noopener noreferrer">Open original record ↗</a>`
       : `<a href="${esc(l.url)}" target="_blank" rel="noopener noreferrer">Publisher's search ↗</a> <span class="muted">(look up ref ${esc(id)})</span>`;
@@ -276,7 +276,7 @@
         <dt>Source list</dt><dd>${esc(srcLabel(r.src))}</dd>
         <dt>Published by</dt><dd>${esc(SRC.info(r.src).owner)}</dd>
         <dt>List version</dt><dd>${esc(srcDate(r.src))} · downloaded ${fmt((META.sources[r.src] || {}).fetched_at)}</dd>
-        <dt>Reference</dt><dd>${esc(r.i)} · ${recLinkHtml(r.src, r.i)}</dd>
+        <dt>Reference</dt><dd>${esc(r.i)} · ${recLinkHtml(r.src, r.i, r.u)}</dd>
         <dt>Type</dt><dd>${TYPE[r.t] || esc(r.t)}</dd>
         <dt>${isPep(r.src) ? (r.r ? "Relation" : "Public position") : "Programme / regime"}</dt><dd>${esc((r.p || []).join("; ")) || "—"}</dd>
         <dt>Listed on</dt><dd>${esc(r.l || "—")}</dd>
@@ -353,8 +353,8 @@
       <h2>PEP screening</h2>
       ${c.pep && c.pep.length ? `<p><b>${pepText(c).big}</b> — ${pepText(c).sub}</p>
         <table class="tbl"><thead><tr><th>Score</th><th>Name</th><th>Position</th><th>DOB · Nationality</th></tr></thead><tbody>
-        ${c.pep.map((x) => `<tr><td>${Math.round(x.score * 100)}</td><td dir="auto">${esc(x.record.n[0])}<br><span class="muted small">Wikidata ${esc(x.record.i)}</span></td>
-        <td>${esc((x.record.p || []).join("; "))}<br><span class="muted small">https://www.wikidata.org/wiki/${esc(x.record.i)}</span></td><td>${esc((x.record.d || []).slice(0, 2).join(", ") || "—")} · ${esc((x.record.c || []).slice(0, 2).join(", ") || "—")}</td></tr>`).join("")}
+        ${c.pep.map((x) => `<tr><td>${Math.round(x.score * 100)}</td><td dir="auto">${esc(x.record.n[0])}<br><span class="muted small">${x.record.u ? "Official register" : "Wikidata"} ${esc(x.record.i)}</span></td>
+        <td>${esc((x.record.p || []).join("; "))}<br><span class="muted small">${esc(x.record.u || "https://www.wikidata.org/wiki/" + x.record.i)}</span></td><td>${esc((x.record.d || []).slice(0, 2).join(", ") || "—")} · ${esc((x.record.c || []).slice(0, 2).join(", ") || "—")}</td></tr>`).join("")}
         </tbody></table>` : c.input.type === "P" ? "<p>No PEP match scored 85 or above.</p>" : "<p>Not applicable (company).</p>"}
       <h2>Adverse media</h2>
       ${reportMedia(c)}
@@ -376,7 +376,7 @@
         <tr><td>Adverse media (news, last 3 months)</td><td>GDELT Project</td><td>${c.media && c.media.at ? esc(c.media.at.slice(0, 10)) : "—"}</td><td>—</td><td>—</td><td>—</td><td>${c.media && c.media.status === "done" ? c.media.count : "not run"}</td></tr>
       </tbody></table>
       <h2>Method and limitations</h2>
-      <p class="small">Names are transliterated (Arabic, Cyrillic → Latin), legal forms and particles (LLC, FZE, Al-, bin) are ignored, and tokens are compared in any order using spelling and phonetic similarity. Score ≥ 90: likely match; 78–89: possible match; below 78: no match. Date of birth, if given, adjusts the score. Screening covers the official lists above as published on the dates shown. PEP data comes from Wikidata (heads of state and government, ministers, members of parliament, ambassadors, judges, central bank governors, GCC royal families; for former USSR and Central Asian states also other national offices, regional heads and state-company executives; in office since 2010) plus their spouses, children and parents recorded in Wikidata. Business associates are not covered. Adverse media: keyword search of world news from the last 3 months via the GDELT Project (machine-translated from 65 languages); older or non-indexed coverage is only reviewed if the user opened the web searches noted above. Screening does not cover beneficial owners not entered separately, or lists not shown above. Snapshot = first 12 characters of the SHA-256 of the list file used; every version is archived in the public repository history (github.com/ConnectionME/clearcheck-mvp, folder docs/data), so the exact data behind this report can be re-checked. Source details: <a href="${esc(location.origin + location.pathname)}#sources" target="_blank" rel="noopener">${esc(location.origin + location.pathname)}#sources</a>. This report supports, and does not replace, the firm's own risk assessment.</p>`;
+      <p class="small">Names are transliterated (Arabic, Cyrillic → Latin), legal forms and particles (LLC, FZE, Al-, bin) are ignored, and tokens are compared in any order using spelling and phonetic similarity. Score ≥ 90: likely match; 78–89: possible match; below 78: no match. Date of birth, if given, adjusts the score. Screening covers the official lists above as published on the dates shown. PEP data comes from Wikidata (heads of state and government, ministers, members of parliament, ambassadors, judges, central bank governors, GCC royal families; in office since 2010; Russia, Uzbekistan and Turkey: all federal offices and state-company executives; EU-27, UK and Switzerland: all national offices) plus their spouses, children and parents recorded in Wikidata, and sitting members from the official registers of the European Parliament, the UK Parliament and the Parliament of Uzbekistan. Business associates are not covered. Adverse media: keyword search of world news from the last 3 months via the GDELT Project (machine-translated from 65 languages); older or non-indexed coverage is only reviewed if the user opened the web searches noted above. Screening does not cover beneficial owners not entered separately, or lists not shown above. Snapshot = first 12 characters of the SHA-256 of the list file used; every version is archived in the public repository history (github.com/ConnectionME/clearcheck-mvp, folder docs/data), so the exact data behind this report can be re-checked. Source details: <a href="${esc(location.origin + location.pathname)}#sources" target="_blank" rel="noopener">${esc(location.origin + location.pathname)}#sources</a>. This report supports, and does not replace, the firm's own risk assessment.</p>`;
   }
 
   // ------------------------------------------------------------ history

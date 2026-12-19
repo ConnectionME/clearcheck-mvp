@@ -34,7 +34,7 @@
     au_dfat: { coverage: 'Full DFAT consolidated list.', owner: "Australian Department of Foreign Affairs and Trade (DFAT)", country: "Australia",
       home: "https://www.dfat.gov.au/international-relations/security/sanctions/consolidated-list", terms: "CC BY 4.0", freq: LISTS_FREQ,
       search: "https://www.dfat.gov.au/international-relations/security/sanctions/consolidated-list" },
-    pep: { coverage: 'Heads of state and government, ministers, MPs, ambassadors, judges, central bank governors, GCC royals (in office since 2010); Russia, Uzbekistan, Turkey: all federal offices and state-company executives; spouses, children and parents. Not covered: business associates, sub-national officials outside these countries.', owner: "Wikidata (Wikimedia Foundation), community-maintained", country: "Worldwide",
+    pep: { coverage: 'Heads of state and government, ministers, MPs, ambassadors, judges, central bank governors, GCC royals (in office since 2010); Russia, Uzbekistan, Turkey: all federal offices and state-company executives; spouses, children and parents. EU-27, UK, Switzerland: all national offices with dated terms. Sitting members from official registers: European Parliament, UK Parliament, Uzbekistan Legislative Chamber and Senate. Not covered: business associates, sub-national officials outside these countries.', owner: "Wikidata (Wikimedia Foundation), community-maintained", country: "Worldwide",
       home: "https://www.wikidata.org/", terms: "CC0 public domain", freq: "Rebuilt weekly",
       record: (i) => "https://www.wikidata.org/wiki/" + encodeURIComponent(i) },
   };
@@ -50,7 +50,8 @@
   }
   function info(key) { return S[key] || { owner: "—", home: "", terms: "", freq: "" }; }
   /* Link to the original record, or to the publisher's search page with the reference to look up. */
-  function recordLink(key, id) {
+  function recordLink(key, id, url) {
+    if (url) return { url, exact: true };
     const s = info(key);
     if (s.record) return { url: s.record(id), exact: true };
     if (s.search) return { url: s.search, exact: false };
