@@ -114,11 +114,11 @@
 
   <section id="v-sources" class="view hidden">
     <h1>Data sources</h1>
+    <div id="src-stats" class="stats"></div>
     <p id="src-sum"></p>
-    <table class="tbl"><thead><tr><th>Source</th><th>Records</th><th>Source version date</th><th>Last successful download</th><th>Changes 7 days</th><th>Status</th></tr></thead>
+    <table class="tbl"><thead><tr><th>Source</th><th>Records</th><th>Content last changed</th><th>Status</th></tr></thead>
       <tbody id="src"></tbody></table>
-    <p class="muted small">Lists are downloaded from the official publishers 4 times a day (PEP weekly). Freshness: current = downloaded less than 24 h ago, delayed = 24–72 h, stale = more than 72 h (the previous version is still used), partial = loaded through an alternative official channel with fewer records.</p>
-
+    <p class="muted small">All data comes directly from the official publishers. We check every list 4 times a day (PEP weekly). "Content last changed" is when the publisher last changed the list; "Checked" is our last successful download.</p>
   </section>
 </main>
 <footer class="no-print muted small">Pre-screening aid. Not legal advice. A green result means no close match was found in the lists above on the dates shown; PEP data covers public office holders and their family members listed in Wikidata; adverse media is a keyword news search, not a full investigation. <a href="#sources" data-go="sources">Data sources</a></footer>

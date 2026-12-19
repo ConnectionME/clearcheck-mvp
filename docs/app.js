@@ -460,23 +460,34 @@
 
   function renderSources() {
     if (!META) return;
-    const dt = (x) => (x ? new Date(x).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" }) : "—");
-    const owners = new Set(Object.keys(META.sources).map((k) => SRC.info(k).owner));
-    const total = Object.values(META.sources).reduce((a, s) => a + (s.count || 0), 0);
-    const fr = freshCounts();
-    $("#src-sum").innerHTML = `<b>${Object.keys(META.sources).length} official sources</b> from ${owners.size} publishers · ${total.toLocaleString()} records · <span class="fresh-${fr.worst}">${fr.text}</span> · last update ${ago(META.built_at)}`;
-    const FL = { current: "✓ current (< 24 h)", partial: "partial", delayed: "delayed (24–72 h)", stale: "stale (> 72 h)", failed: "failed" };
-    $("#src").innerHTML = Object.entries(META.sources).map(([k, s]) => {
+    const d = (x) => (x ? new Date(x).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) : "—");
+    const ents = Object.entries(META.sources);
+    const total = ents.reduce((a, [, s]) => a + (s.count || 0), 0);
+    const lastChecked = ents.map(([, s]) => s.fetched_at || "").filter(Boolean).sort().pop();
+    $("#src-stats").innerHTML = `<div class="stat"><b>${ents.length}</b><span>official sources</span></div>
+      <div class="stat"><b>${total.toLocaleString()}</b><span>records</span></div>
+      <div class="stat"><b>${ago(lastChecked)}</b><span>last checked</span></div>`;
+    const mand = ents.filter(([k]) => SRC.info(k).mandatory);
+    const mandOk = mand.every(([k, s]) => SRC.freshness(k, s) === "current");
+    $("#src-sum").innerHTML = `<b>Mandatory in UAE:</b> ${mand.map(([, s]) => esc(s.label)).join(", ")} — ${mandOk ? '<span class="fresh-green">all current</span>' : '<span class="fresh-yellow">check status below</span>'}`;
+    const ICON = { current: ["✓", "green"], partial: ["◐", "yellow"], delayed: ["⚠", "yellow"], stale: ["⚠", "red"], failed: ["✕", "red"] };
+    $("#src").innerHTML = ents.map(([k, s]) => {
       const I = SRC.info(k), f = SRC.freshness(k, s), ch = s.changes, h = s.history || [];
-      return `<tr><td><b>${esc(s.label)}</b>${I.mandatory ? ` <span class="tag mand">${esc(I.mandatory)}</span>` : ""}<br><span class="small">${esc(I.owner)}</span>
-      ${I.home ? `<br><a class="small" href="${esc(I.home)}" target="_blank" rel="noopener noreferrer">Official page ↗</a>` : ""}
-      <br><span class="muted small">${esc(I.terms)} · ${esc(I.freq)}</span>
-      ${I.coverage ? `<br><span class="small"><b>Coverage:</b> ${esc(I.coverage)}</span>` : ""}</td>
-      <td>${(s.count || 0).toLocaleString()}</td><td>${esc(s.published || "—")}</td><td>${dt(s.fetched_at)}</td>
-      <td>${ch && k !== "pep" ? `+${ch.added} / −${ch.removed}` : "—"}</td>
-      <td class="fresh-${FRESH_RANK[f] === 2 ? "red" : FRESH_RANK[f] === 1 ? "yellow" : "green"}">${FL[f] || esc(f)}${s.note ? `<br><span class="muted small">${esc(s.note)}</span>` : ""}
-      ${h.length ? `<br><span class="muted small">${h.filter((x) => x[1] === "ok").length}/${h.length} successful updates (last ${h.length})</span>` : ""}
-      ${s.error && s.status !== "ok" ? `<br><span class="muted small">Last attempt ${dt(s.last_attempt)}: ${esc(s.error)}</span>` : ""}</td></tr>`;
+      const [ic, col] = ICON[f] || ["?", "yellow"];
+      const changed = s.content_changed_at || s.published || "";
+      const tech = s.mode === "snapshot" ? `Checked ${ago(s.fetched_at)} · official server down: last full file ${esc(s.published || "")} + new listings` : f === "current" || f === "partial" ? `Checked ${ago(s.fetched_at)} · download ok` : f === "failed" ? "Not downloaded yet" : `Last successful download ${ago(s.fetched_at)}`;
+      return `<tr><td><b>${esc(s.label)}</b>${I.mandatory ? ' <span class="tag mand">Mandatory in UAE</span>' : ""}<br><span class="small">${esc(I.owner)}</span>${I.home ? ` · <a class="small" href="${esc(I.home)}" target="_blank" rel="noopener noreferrer">official page ↗</a>` : ""}
+        <details class="small"><summary>Details</summary>
+          ${I.coverage ? `<p><b>Coverage:</b> ${esc(I.coverage)}</p>` : ""}
+          ${s.note ? `<p><b>Note:</b> ${esc(s.note)}</p>` : ""}
+          <p>${esc(I.terms)} · ${esc(I.freq)}${s.published ? ` · publisher's version ${esc(s.published)}` : ""}</p>
+          ${ch && k !== "pep" ? `<p>Changes in 7 days: +${ch.added} / −${ch.removed}</p>` : ""}
+          ${h.length ? `<p>${h.filter((x) => x[1] === "ok").length} of last ${h.length} update attempts succeeded</p>` : ""}
+          ${s.error && f !== "current" ? `<p class="muted">Last error: ${esc(s.error)}</p>` : ""}
+        </details></td>
+        <td>${(s.count || 0).toLocaleString()}</td>
+        <td>${d(changed)}</td>
+        <td class="fresh-${col}"><span class="big-ic">${ic}</span> <span class="small">${esc(tech)}</span></td></tr>`;
     }).join("");
   }
   window.addEventListener("hashchange", () => { if (location.hash === "#sources" && META) show("sources"); });
