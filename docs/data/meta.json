@@ -1,5 +1,5 @@
 {
- "built_at": "2026-12-18T19:04:56+00:00",
+ "built_at": "2026-12-19T09:51:12+00:00",
  "sources": {
   "ofac_sdn": {
    "label": "OFAC SDN (USA)",
@@ -8,7 +8,7 @@
    "publisher": "US Treasury, OFAC",
    "licence": "Public domain (US Government work)",
    "published": "2026-12-18",
-   "fetched_at": "2026-12-18T19:04:56+00:00",
+   "fetched_at": "2026-12-19T09:51:12+00:00",
    "status": "ok"
   },
   "ofac_cons": {
@@ -18,7 +18,7 @@
    "publisher": "US Treasury, OFAC",
    "licence": "Public domain (US Government work)",
    "published": "2026-11-04",
-   "fetched_at": "2026-12-18T19:04:56+00:00",
+   "fetched_at": "2026-12-19T09:51:12+00:00",
    "status": "ok"
   },
   "un": {
@@ -27,8 +27,8 @@
    "count": 1008,
    "publisher": "United Nations Security Council",
    "licence": "Official publication",
-   "published": "2026-12-18",
-   "fetched_at": "2026-12-18T19:04:56+00:00",
+   "published": "2026-12-19",
+   "fetched_at": "2026-12-19T09:51:12+00:00",
    "status": "ok"
   },
   "eu": {
@@ -38,7 +38,7 @@
    "publisher": "European Commission",
    "licence": "Official publication, reuse permitted (Decision 2011/833/EU)",
    "published": "",
-   "fetched_at": "2026-12-18T19:04:56+00:00",
+   "fetched_at": "2026-12-19T09:51:12+00:00",
    "status": "ok"
   },
   "uk": {
@@ -48,17 +48,17 @@
    "publisher": "UK Foreign, Commonwealth & Development Office",
    "licence": "Open Government Licence v3.0",
    "published": "2026-12-17",
-   "fetched_at": "2026-12-18T19:04:56+00:00",
+   "fetched_at": "2026-12-19T09:51:12+00:00",
    "status": "ok"
   },
   "us_trade": {
    "label": "US export control lists (BIS Entity, Denied Persons, Unverified, MEU; State Dept.)",
    "url": "https://data.trade.gov/downloadable_consolidated_screening_list/v1/consolidated.json",
-   "count": 6218,
+   "count": 6265,
    "publisher": "US Department of Commerce, State Department",
    "licence": "Public domain (US Government work)",
    "published": "",
-   "fetched_at": "2026-12-18T19:04:56+00:00",
+   "fetched_at": "2026-12-19T09:51:12+00:00",
    "status": "ok"
   },
   "ch_seco": {
@@ -68,7 +68,7 @@
    "publisher": "Swiss State Secretariat for Economic Affairs (SECO)",
    "licence": "Official publication",
    "published": "2026-12-12",
-   "fetched_at": "2026-12-18T19:04:56+00:00",
+   "fetched_at": "2026-12-19T09:51:12+00:00",
    "status": "ok"
   },
   "ca_sema": {
@@ -78,7 +78,7 @@
    "publisher": "Global Affairs Canada",
    "licence": "Open Government Licence - Canada",
    "published": "",
-   "fetched_at": "2026-12-18T19:04:56+00:00",
+   "fetched_at": "2026-12-19T09:51:12+00:00",
    "status": "ok"
   },
   "au_dfat": {
@@ -88,7 +88,7 @@
    "publisher": "Australian Department of Foreign Affairs and Trade",
    "licence": "Official publication",
    "published": "",
-   "fetched_at": "2026-12-18T19:04:56+00:00",
+   "fetched_at": "2026-12-19T09:51:12+00:00",
    "status": "ok"
   },
   "uae": {
@@ -98,7 +98,7 @@
    "publisher": "UAE Executive Office for Control & Non-Proliferation",
    "licence": "Official publication",
    "published": "",
-   "fetched_at": "2026-12-18T19:04:56+00:00",
+   "fetched_at": "2026-12-19T09:51:12+00:00",
    "status": "ok"
   },
   "qa_nctc": {
@@ -108,7 +108,7 @@
    "publisher": "National Counter Terrorism Committee, State of Qatar",
    "licence": "Official publication",
    "published": "2026-09-10",
-   "fetched_at": "2026-12-18T19:04:56+00:00",
+   "fetched_at": "2026-12-19T09:51:12+00:00",
    "status": "ok"
   },
   "mdb_debar": {
@@ -119,8 +119,14 @@
    "licence": "CC BY 4.0",
    "cap": "yellow",
    "published": "2026-12-03",
-   "fetched_at": "2026-12-18T19:04:56+00:00",
+   "fetched_at": "2026-12-19T09:51:12+00:00",
    "status": "ok"
+  },
+  "kg_fiu": {
+   "label": "Kyrgyz Republic national sanctions list (FIU)",
+   "status": "missing",
+   "error": "ConnectTimeout: HTTPSConnectionPool(host='fiu.gov.kg', port=443): Max retries exceeded with url: /api/v1/public/sanction-lists/PERSON_PHYSIC/report?fileType=XML (Caused by ConnectTimeoutError(<HTTPSConnection(host='fiu.gov.kg', port=443) at 0x7f5b4f2cc290>, 'Connection to fiu.gov.kg timed out. (conn",
+   "last_attempt": "2026-12-19T09:51:12+00:00"
   },
   "us_fincen": {
    "label": "FinCEN Section 311 / 9714 special measures (USA)",
@@ -129,7 +135,7 @@
    "publisher": "US Treasury, FinCEN",
    "licence": "Public domain (US Government work)",
    "published": "",
-   "fetched_at": "2026-12-18T19:04:56+00:00",
+   "fetched_at": "2026-12-19T09:51:12+00:00",
    "status": "ok"
   },
   "pep": {
