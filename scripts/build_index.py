@@ -734,6 +734,35 @@ def fetch_source(key: str):
     return fetch(cfg["url"]), cfg["url"]
 
 
+EU_SNAPSHOT = MANUAL / "eu_fsf_last_full.json"
+
+
+def _nkey(n: str) -> str:
+    return " ".join(sorted(re.sub(r"[^a-z0-9 ]", " ", n.lower()).split()))
+
+
+def eu_with_snapshot(entries, published, url, now):
+    """EU list. FSF file fetched: store it as the last full snapshot. EC server down: use the last
+    full FSF file and add new listings from the EU Sanctions Map (names not in the snapshot).
+    Absence from the Sanctions Map is not treated as a delisting."""
+    if "fallback" not in url:
+        EU_SNAPSHOT.write_text(json.dumps({"published": published, "fetched_at": now, "entries": entries},
+                                          ensure_ascii=False, separators=(",", ":")))
+        return entries, published, ""
+    if not EU_SNAPSHOT.exists():
+        return entries, published, ""
+    snap = json.loads(EU_SNAPSHOT.read_text())
+    base = snap["entries"]
+    known = {_nkey(n) for e in base for n in e.get("n", []) + e.get("o", [])}
+    new = [e for e in entries if not any(_nkey(n) in known for n in e.get("n", []))]
+    for e in new:
+        e["x"] = "new listing via EU Sanctions Map"
+    date = snap.get("published") or snap.get("fetched_at", "")[:10]
+    note = (f"full EC file of {date} + {len(new)} new listings from the EU Sanctions Map; "
+            f"delistings after {date} not yet reflected (EC server unavailable)")
+    return base + new, date, note
+
+
 def track_changes(prevm: dict, entries: list, old_ids: set, now: str) -> dict:
     """Additions/removals per build, kept for 7 days, plus the 20 latest added names."""
     ch = prevm.get("changes") or {"events": [], "recent": []}
@@ -784,6 +813,9 @@ def main():
             else:
                 data, url = fetch_source(key)
             entries, published = PARSERS[key](data)
+            eu_note = ""
+            if key == "eu" and not args.offline:
+                entries, published, eu_note = eu_with_snapshot(entries, published, url, now)
             if len(entries) < 5:
                 raise ValueError(f"only {len(entries)} records parsed; refusing to overwrite")
             prev = old_meta["sources"].get(key, {}).get("count", 0)
@@ -799,14 +831,21 @@ def main():
             body = json.dumps(entries, ensure_ascii=False, separators=(",", ":"))
             path.write_bytes(body.encode())
             prevm = old_meta["sources"].get(key, {})
-            partial = "fallback" in url
+            partial = "fallback" in url and not eu_note
+            sha = hashlib.sha256(body.encode()).hexdigest()
+            changed = prevm.get("content_changed_at") or prevm.get("fetched_at") or now
+            if prevm.get("sha256") and prevm.get("sha256") != sha:
+                changed = now
             meta["sources"][key] = {
                 "label": cfg["label"], "url": url, "count": len(entries),
                 "published": published, "fetched_at": now, "status": "partial" if partial else "ok",
-                "sha256": hashlib.sha256(body.encode()).hexdigest(),
+                "sha256": sha, "content_changed_at": changed,
                 "changes": track_changes(prevm, entries, old_ids, now),
                 "history": (prevm.get("history", []) + [[now, "ok"]])[-28:],
             }
+            if eu_note:
+                meta["sources"][key]["note"] = eu_note
+                meta["sources"][key]["mode"] = "snapshot"
             if partial:
                 meta["sources"][key]["note"] = (f"alternative channel (EU Sanctions Map): {len(entries):,} records "
                                                 f"vs ~{prevm.get('full_count', 8009):,} in the full EC file; no dates of birth")

@@ -55,3 +55,8 @@ dl.kv { display: grid; grid-template-columns: 160px 1fr; gap: 4px 12px; } dl.kv 
 .edd { border: 1px solid #d9cdf2; background: #f7f3ff; border-radius: 8px; padding: 10px 12px; margin: 8px 0; }
 .chk { display: flex; gap: 8px; align-items: center; margin: 4px 0; font-weight: normal; }
 .chk input { width: auto; }
+.stats { display: flex; gap: 12px; flex-wrap: wrap; margin: 8px 0 12px; }
+.stat { flex: 1 1 150px; background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; }
+.stat b { display: block; font-size: 26px; } .stat span { color: var(--mut); font-size: 13px; }
+.big-ic { font-size: 18px; font-weight: 700; }
+#v-sources details summary { cursor: pointer; color: var(--mut); }

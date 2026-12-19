@@ -16,7 +16,7 @@
     ofac_cons: { coverage: 'Non-SDN lists (SSI, NS-MBS, CAPTA, etc.).', owner: "US Treasury, Office of Foreign Assets Control (OFAC)", country: "USA",
       home: "https://ofac.treasury.gov/consolidated-sanctions-list-non-sdn-lists", terms: "US Government work, public domain", freq: LISTS_FREQ,
       record: (i) => "https://sanctionssearch.ofac.treas.gov/Details.aspx?id=" + encodeURIComponent(i) },
-    eu: { coverage: 'Full EC FSF file when available; when the EC server is down, the EU Sanctions Map channel is used (fewer records, no dates of birth).', owner: "European Commission / Council of the EU", country: "EU",
+    eu: { coverage: 'Full EC FSF file. When the EC server is down, the last full EC file is used, plus new listings published on the official EU Sanctions Map.', owner: "European Commission / Council of the EU", country: "EU",
       home: "https://data.europa.eu/data/datasets/consolidated-list-of-persons-groups-and-entities-subject-to-eu-financial-sanctions", terms: "© European Union, reuse authorised (Decision 2011/833/EU)", freq: LISTS_FREQ,
       search: "https://www.sanctionsmap.eu/#/main" },
     uk: { coverage: 'Full UK Sanctions List (single list since 28 Jan 2026).', owner: "UK Foreign, Commonwealth & Development Office (FCDO)", country: "UK",
