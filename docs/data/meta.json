@@ -1,1 +1,751 @@
-{"built_at":"2026-12-19T13:52:41+00:00","sources":{"ofac_sdn":{"label":"OFAC SDN (USA)","url":"https://sanctionslistservice.ofac.treas.gov/api/PublicationPreview/exports/SDN.XML","count":19635,"published":"2026-12-18","fetched_at":"2026-12-19T13:52:41+00:00","status":"ok","sha256":"e4af570030c63e436e02d9c42f6136a0f1cde1530d848c07e4ba3b1c6e2475ee","content_changed_at":"2026-12-19T10:06:24+00:00","changes":{"events":[["2026-12-18T19:13:15+00:00",33,15]],"added":33,"removed":15,"since":"2026-12-12","recent":[["Gustavo Renan ROCA SANCHEZ","59364","2026-12-18T19:13:15+00:00"],["Yuri CORONA CHAVEZ","59365","2026-12-18T19:13:15+00:00"],["Roy Luis RECIO CARBAJAL","59366","2026-12-18T19:13:15+00:00"],["Iltaph KHALIQ","59367","2026-12-18T19:13:15+00:00"],["SOCIEDAD DE RESPONSABILIDAD LIMITADA MULTISERF","59368","2026-12-18T19:13:15+00:00"],["MULTISERF TRADE SA","59369","2026-12-18T19:13:15+00:00"],["Leonor de los Dolores ESTRADA JIMENEZ","59370","2026-12-18T19:13:15+00:00"],["INTERAUDIT SA","59371","2026-12-18T19:13:15+00:00"],["CONSULTORIA ECONOMICA CANEC SA","59372","2026-12-18T19:13:15+00:00"],["CENTRO INTERNACIONAL DE LA HABANA SA","59373","2026-12-18T19:13:15+00:00"],["EMPRESA MECANICA DE TRANSFORMADO DEL ACERO","59374","2026-12-18T19:13:15+00:00"],["EMPRESA DE PRODUCCIONES MECANICAS FABRIC AGUILAR NORIEGA","59375","2026-12-18T19:13:15+00:00"],["SOCIEDAD MERCANTIL ALBUS SA","59376","2026-12-18T19:13:15+00:00"],["SUMAI SA","59377","2026-12-18T19:13:15+00:00"],["SHANGHAI BREEZE SHIPPING CO LTD","59390","2026-12-18T19:13:15+00:00"],["AACEN SHIPPING AGENCIES PRIVATE LIMITED","59391","2026-12-18T19:13:15+00:00"],["Gangaikondan Ramasubramaniyan KRISHNAMURTHI","59392","2026-12-18T19:13:15+00:00"],["MANIAC MURDER CULT","59397","2026-12-18T19:13:15+00:00"],["U M KHONA AND CO","59403","2026-12-18T19:13:15+00:00"],["Harsh Jayant LAPSIA","59404","2026-12-18T19:13:15+00:00"]]},"history":[["2026-12-18T19:13:15+00:00","ok"],["2026-12-18T21:18:07+00:00","ok"],["2026-12-19T00:29:16+00:00","ok"],["2026-12-19T05:01:37+00:00","ok"],["2026-12-19T09:10:49+00:00","ok"],["2026-12-19T10:06:24+00:00","ok"],["2026-12-19T13:52:41+00:00","ok"]],"full_count":19635},"ofac_cons":{"label":"OFAC Consolidated non-SDN (USA)","url":"https://sanctionslistservice.ofac.treas.gov/api/PublicationPreview/exports/CONSOLIDATED.XML","count":486,"published":"2026-11-04","fetched_at":"2026-12-19T13:52:41+00:00","status":"ok","sha256":"213ad55e55a72615cb062e91273fca43b069c6de40e891a48633f838b52b5df9","content_changed_at":"2026-12-19T10:06:24+00:00","changes":{"events":[],"added":0,"removed":0,"since":"2026-12-12","recent":[]},"history":[["2026-12-18T19:13:15+00:00","ok"],["2026-12-18T21:18:07+00:00","ok"],["2026-12-19T00:29:16+00:00","ok"],["2026-12-19T05:01:37+00:00","ok"],["2026-12-19T09:10:49+00:00","ok"],["2026-12-19T10:06:24+00:00","ok"],["2026-12-19T13:52:41+00:00","ok"]],"full_count":486},"un":{"label":"UN Security Council Consolidated List","url":"https://scsanctions.un.org/resources/xml/en/consolidated.xml","count":1008,"published":"2026-12-19","fetched_at":"2026-12-19T13:52:41+00:00","status":"ok","sha256":"1bab354d7012b036722f80cfee32b826e05b22a2d9d08868e8fa42d3841a2cee","content_changed_at":"2026-12-19T10:06:24+00:00","changes":{"events":[],"added":0,"removed":0,"since":"2026-12-12","recent":[]},"history":[["2026-12-18T19:13:15+00:00","ok"],["2026-12-18T21:18:07+00:00","ok"],["2026-12-19T00:29:16+00:00","ok"],["2026-12-19T05:01:37+00:00","ok"],["2026-12-19T09:10:49+00:00","ok"],["2026-12-19T10:06:24+00:00","ok"],["2026-12-19T13:52:41+00:00","ok"]],"full_count":1008},"eu":{"label":"EU Consolidated Financial Sanctions","url":"https://www.sanctionsmap.eu/ (fallback: EC FSF server unavailable)","count":8017,"published":"2026-12-16","fetched_at":"2026-12-19T13:52:41+00:00","status":"ok","sha256":"506d0bd564d668f92b126348ec608d3dc6e23918167beef88cd8f8e58fd60edf","content_changed_at":"2026-12-19T13:52:41+00:00","changes":{"events":[],"added":0,"removed":0,"since":"2026-12-12","recent":[]},"history":[["2026-12-18T19:13:15+00:00","ok"],["2026-12-18T21:18:07+00:00","ok"],["2026-12-19T00:29:16+00:00","ok"],["2026-12-19T05:01:37+00:00","ok"],["2026-12-19T09:10:49+00:00","ok"],["2026-12-19T10:06:24+00:00","ok"],["2026-12-19T13:52:41+00:00","ok"]],"note":"full EC file of 2026-12-16 + 8 new listings from the EU Sanctions Map; delistings after 2026-12-16 not yet reflected (EC server unavailable)","mode":"snapshot","full_count":8017},"uk":{"label":"UK Sanctions List (FCDO)","url":"https://sanctionslist.fcdo.gov.uk/docs/UK-Sanctions-List.csv","count":6479,"published":"2026-12-17","fetched_at":"2026-12-19T13:52:41+00:00","status":"ok","sha256":"f7f28ab11576bd48c387a80bf6dd835340158f7b04b63ea5d9b4499261615264","content_changed_at":"2026-12-19T10:06:24+00:00","changes":{"events":[],"added":0,"removed":0,"since":"2026-12-12","recent":[]},"history":[["2026-12-18T19:13:15+00:00","ok"],["2026-12-18T21:18:07+00:00","ok"],["2026-12-19T00:29:16+00:00","ok"],["2026-12-19T05:01:37+00:00","ok"],["2026-12-19T09:10:49+00:00","ok"],["2026-12-19T10:06:24+00:00","ok"],["2026-12-19T13:52:41+00:00","ok"]],"full_count":6479},"us_trade":{"label":"US export control lists (BIS Entity, Denied Persons, Unverified, MEU; State Dept.)","url":"https://data.trade.gov/downloadable_consolidated_screening_list/v1/consolidated.json","count":6265,"published":"","fetched_at":"2026-12-19T13:52:41+00:00","status":"ok","sha256":"a3474039a97658cb8dbadc1c77467ab605632d62b29185124f6c02fa4a52dff3","content_changed_at":"2026-12-19T10:06:24+00:00","changes":{"events":[["2026-12-18T21:18:07+00:00",48,1]],"added":48,"removed":1,"since":"2026-12-12","recent":[["Megaspeed International Sdn. Bhd.","40f5a6d2da2ad13d77623a8411528eff946e020956f8c35e23cf8e48","2026-12-18T21:18:07+00:00"],["Novagate Cloud Brazil LTDA","fb75d5b48f2ace44a1f9a07c7b8a122b59f848b8ba075bc43b019a89","2026-12-18T21:18:07+00:00"],["Alprotek Technology Limited","5c81f97b827e8ce0fcdf94264585b4b67530b625dcc214920e07200a","2026-12-18T21:18:07+00:00"],["Global Chip Limited","7da797fc2d8cc75110d1c7706333789a986e81fa75bf3ce2a20a4ff0","2026-12-18T21:18:07+00:00"],["Wild Bidder Limited","827d42df8af2376101325e6c0e1a9edfa4ba58ad83ee17824a7f612f","2026-12-18T21:18:07+00:00"],["Novagate Cloud","5efdf9d62d14406e541e3f678b1943804c6449ac2050e1dcdc8515af","2026-12-18T21:18:07+00:00"],["Pt Megaspeed International Indonesia","8d68d33b44953df97d32c5d7d35cc5d50345625bc81a389c3da2cd6f","2026-12-18T21:18:07+00:00"],["PT. Novagate Cloud Indonesia","508ac71c36e79a7b1f5bdbc3b317d5c6f28897546dbc070a19cb1c50","2026-12-18T21:18:07+00:00"],["NHP Solution Co., Ltd.","99a0de5205f6fbc02bce98269e25a04f360b2eff9db80847a98d3a43","2026-12-18T21:18:07+00:00"],["Ubitus KK","402b65dc4abf38b568d68647336203ff6d9cc5ec7771875bacee90d9","2026-12-18T21:18:07+00:00"],["Visual Technology Inc.","5d84ab190c04efb286d1ccbf1c200255d1d76863a68d9c45522d0f13","2026-12-18T21:18:07+00:00"],["Aolani Cloud Sdn Bhd","2e64bb0cfbe780e65f602b345dc1840c057332d698b7d553ab3f54a0","2026-12-18T21:18:07+00:00"],["Cosmos International Consultancy","ea221b39772d3722b19597008bb56808e60c7bfec503d3dc6c6f3132","2026-12-18T21:18:07+00:00"],["CHK Trading Sdn Bhd","b8cabd527223756cbcfe6f675347160556eb765dd3b01884fcee2b1a","2026-12-18T21:18:07+00:00"],["Fusion Digital Sdn. Bhd.","f6a19467cbb70b96bc481551749e97336803f90b6064101550be3756","2026-12-18T21:18:07+00:00"],["Gamma Ilham Sdn. Bhd.","bd5eae75ef775198f7dd55f38414bb7b85c8bf4a5762a69924ba1b94","2026-12-18T21:18:07+00:00"],["Greaterheat Pte. Ltd.","2ca72efd55a0b2754153fbcff499d9aa7fccae53a0e3e521bf8adf3f","2026-12-18T21:18:07+00:00"],["Novagate Cloud Sdn Bhd","0c4dc6562b1d7d8376566c90086b1c5a5220d22adb4115bd55b45823","2026-12-18T21:18:07+00:00"],["Titan AI Tech Pte Ltd.","6f75f8c876dd8efe60698747616c5d50a27c8fc152cb94843f1bd4c2","2026-12-18T21:18:07+00:00"],["ZData Computility","1e4ad50d9fbe5cd4e50f0876eb9aa86a96adf2c1e8263f6b92c44bd3","2026-12-18T21:18:07+00:00"]]},"history":[["2026-12-18T19:13:15+00:00","ok"],["2026-12-18T21:18:07+00:00","ok"],["2026-12-19T00:29:16+00:00","ok"],["2026-12-19T05:01:37+00:00","ok"],["2026-12-19T09:10:49+00:00","ok"],["2026-12-19T10:06:24+00:00","ok"],["2026-12-19T13:52:41+00:00","ok"]],"full_count":6265},"ch_seco":{"label":"Switzerland SECO sanctions","url":"https://www.sesam.search.admin.ch/sesam-search-web/pages/downloadXmlGesamtliste.xhtml?lang=en&action=downloadXmlGesamtlisteAction","count":19321,"published":"2026-12-12","fetched_at":"2026-12-19T13:52:41+00:00","status":"ok","sha256":"d3f88286b4e20a41728e4151f4a74aa19c70b5f5da5bfddc9dd9bf387cd2972e","content_changed_at":"2026-12-19T10:06:24+00:00","changes":{"events":[],"added":0,"removed":0,"since":"2026-12-12","recent":[]},"history":[["2026-12-18T19:13:15+00:00","ok"],["2026-12-18T21:18:07+00:00","ok"],["2026-12-19T00:29:16+00:00","ok"],["2026-12-19T05:01:37+00:00","ok"],["2026-12-19T09:10:49+00:00","ok"],["2026-12-19T10:06:24+00:00","ok"],["2026-12-19T13:52:41+00:00","ok"]],"full_count":19321},"ca_sema":{"label":"Canada Consolidated Autonomous Sanctions","url":"https://www.international.gc.ca/world-monde/assets/office_docs/international_relations-relations_internationales/sanctions/sema-lmes.xml","count":5830,"published":"","fetched_at":"2026-12-19T13:52:41+00:00","status":"ok","sha256":"d8272270870ec522f788788e080de795dd2bfa5fd2a35310b9a6b5a39c1a7913","content_changed_at":"2026-12-19T10:06:24+00:00","changes":{"events":[],"added":0,"removed":0,"since":"2026-12-12","recent":[]},"history":[["2026-12-18T19:13:15+00:00","ok"],["2026-12-18T21:18:07+00:00","ok"],["2026-12-19T00:29:16+00:00","ok"],["2026-12-19T05:01:37+00:00","ok"],["2026-12-19T09:10:49+00:00","ok"],["2026-12-19T10:06:24+00:00","ok"],["2026-12-19T13:52:41+00:00","ok"]],"full_count":5830},"au_dfat":{"label":"Australia DFAT Consolidated List","url":"https://www.dfat.gov.au/sites/default/files/Australian_Sanctions_Consolidated_List.xlsx","count":4024,"published":"","fetched_at":"2026-12-19T13:52:41+00:00","status":"ok","sha256":"6f53b59015c871bcd9d70fcb4f0225bcb1a76ab6067d8610c33f581b6853e9bf","content_changed_at":"2026-12-19T10:06:24+00:00","changes":{"events":[],"added":0,"removed":0,"since":"2026-12-12","recent":[]},"history":[["2026-12-18T19:13:15+00:00","ok"],["2026-12-18T21:18:07+00:00","ok"],["2026-12-19T00:29:16+00:00","ok"],["2026-12-19T05:01:37+00:00","ok"],["2026-12-19T09:10:49+00:00","ok"],["2026-12-19T10:06:24+00:00","ok"],["2026-12-19T13:52:41+00:00","ok"]],"full_count":4024},"uae":{"label":"UAE Local Terrorist List (EOCN)","url":"https://www.uaeiec.gov.ae/API/Upload/DownloadFile?FileID=b60dd6ac-8ac3-4d0b-806a-377a571130e7","count":311,"published":"","fetched_at":"2026-12-19T13:52:41+00:00","status":"ok","sha256":"c23fa6f23b90bcc4eab4e322750df1bfb6d278c42e7eb55b847033535369f58f","content_changed_at":"2026-12-19T10:06:24+00:00","changes":{"events":[],"added":0,"removed":0,"since":"2026-12-12","recent":[]},"history":[["2026-12-18T19:13:15+00:00","ok"],["2026-12-18T21:18:07+00:00","ok"],["2026-12-19T00:29:16+00:00","ok"],["2026-12-19T05:01:37+00:00","ok"],["2026-12-19T09:10:49+00:00","ok"],["2026-12-19T10:06:24+00:00","ok"],["2026-12-19T13:52:41+00:00","ok"]],"full_count":311},"pep":{"label":"PEP and family members (Wikidata, CC0)","url":"https://query.wikidata.org/sparql","count":120962,"published":"2026-12-19","fetched_at":"2026-12-19T09:34:21+00:00","status":"ok","kind":"pep","sha256":"03aa8055da4b6c01c6bb58e038ebb62b390250224bd37a42c80e76edfc1dd37b"}}}
+{
+ "built_at": "2026-12-19T14:00:47+00:00",
+ "sources": {
+  "ofac_sdn": {
+   "label": "OFAC SDN (USA)",
+   "url": "https://sanctionslistservice.ofac.treas.gov/api/PublicationPreview/exports/SDN.XML",
+   "count": 19635,
+   "published": "2026-12-18",
+   "fetched_at": "2026-12-19T14:00:47+00:00",
+   "status": "ok",
+   "sha256": "e4af570030c63e436e02d9c42f6136a0f1cde1530d848c07e4ba3b1c6e2475ee",
+   "content_changed_at": "2026-12-19T10:06:24+00:00",
+   "changes": {
+    "events": [
+     [
+      "2026-12-18T19:13:15+00:00",
+      33,
+      15
+     ]
+    ],
+    "added": 33,
+    "removed": 15,
+    "since": "2026-12-12",
+    "recent": [
+     [
+      "Gustavo Renan ROCA SANCHEZ",
+      "59364",
+      "2026-12-18T19:13:15+00:00"
+     ],
+     [
+      "Yuri CORONA CHAVEZ",
+      "59365",
+      "2026-12-18T19:13:15+00:00"
+     ],
+     [
+      "Roy Luis RECIO CARBAJAL",
+      "59366",
+      "2026-12-18T19:13:15+00:00"
+     ],
+     [
+      "Iltaph KHALIQ",
+      "59367",
+      "2026-12-18T19:13:15+00:00"
+     ],
+     [
+      "SOCIEDAD DE RESPONSABILIDAD LIMITADA MULTISERF",
+      "59368",
+      "2026-12-18T19:13:15+00:00"
+     ],
+     [
+      "MULTISERF TRADE SA",
+      "59369",
+      "2026-12-18T19:13:15+00:00"
+     ],
+     [
+      "Leonor de los Dolores ESTRADA JIMENEZ",
+      "59370",
+      "2026-12-18T19:13:15+00:00"
+     ],
+     [
+      "INTERAUDIT SA",
+      "59371",
+      "2026-12-18T19:13:15+00:00"
+     ],
+     [
+      "CONSULTORIA ECONOMICA CANEC SA",
+      "59372",
+      "2026-12-18T19:13:15+00:00"
+     ],
+     [
+      "CENTRO INTERNACIONAL DE LA HABANA SA",
+      "59373",
+      "2026-12-18T19:13:15+00:00"
+     ],
+     [
+      "EMPRESA MECANICA DE TRANSFORMADO DEL ACERO",
+      "59374",
+      "2026-12-18T19:13:15+00:00"
+     ],
+     [
+      "EMPRESA DE PRODUCCIONES MECANICAS FABRIC AGUILAR NORIEGA",
+      "59375",
+      "2026-12-18T19:13:15+00:00"
+     ],
+     [
+      "SOCIEDAD MERCANTIL ALBUS SA",
+      "59376",
+      "2026-12-18T19:13:15+00:00"
+     ],
+     [
+      "SUMAI SA",
+      "59377",
+      "2026-12-18T19:13:15+00:00"
+     ],
+     [
+      "SHANGHAI BREEZE SHIPPING CO LTD",
+      "59390",
+      "2026-12-18T19:13:15+00:00"
+     ],
+     [
+      "AACEN SHIPPING AGENCIES PRIVATE LIMITED",
+      "59391",
+      "2026-12-18T19:13:15+00:00"
+     ],
+     [
+      "Gangaikondan Ramasubramaniyan KRISHNAMURTHI",
+      "59392",
+      "2026-12-18T19:13:15+00:00"
+     ],
+     [
+      "MANIAC MURDER CULT",
+      "59397",
+      "2026-12-18T19:13:15+00:00"
+     ],
+     [
+      "U M KHONA AND CO",
+      "59403",
+      "2026-12-18T19:13:15+00:00"
+     ],
+     [
+      "Harsh Jayant LAPSIA",
+      "59404",
+      "2026-12-18T19:13:15+00:00"
+     ]
+    ]
+   },
+   "history": [
+    [
+     "2026-12-18T19:13:15+00:00",
+     "ok"
+    ],
+    [
+     "2026-12-18T21:18:07+00:00",
+     "ok"
+    ],
+    [
+     "2026-12-19T00:29:16+00:00",
+     "ok"
+    ],
+    [
+     "2026-12-19T05:01:37+00:00",
+     "ok"
+    ],
+    [
+     "2026-12-19T09:10:49+00:00",
+     "ok"
+    ],
+    [
+     "2026-12-19T10:06:24+00:00",
+     "ok"
+    ],
+    [
+     "2026-12-19T13:52:41+00:00",
+     "ok"
+    ],
+    [
+     "2026-12-19T14:00:47+00:00",
+     "ok"
+    ]
+   ],
+   "full_count": 19635
+  },
+  "ofac_cons": {
+   "label": "OFAC Consolidated non-SDN (USA)",
+   "url": "https://sanctionslistservice.ofac.treas.gov/api/PublicationPreview/exports/CONSOLIDATED.XML",
+   "count": 486,
+   "published": "2026-11-04",
+   "fetched_at": "2026-12-19T14:00:47+00:00",
+   "status": "ok",
+   "sha256": "213ad55e55a72615cb062e91273fca43b069c6de40e891a48633f838b52b5df9",
+   "content_changed_at": "2026-12-19T10:06:24+00:00",
+   "changes": {
+    "events": [],
+    "added": 0,
+    "removed": 0,
+    "since": "2026-12-12",
+    "recent": []
+   },
+   "history": [
+    [
+     "2026-12-18T19:13:15+00:00",
+     "ok"
+    ],
+    [
+     "2026-12-18T21:18:07+00:00",
+     "ok"
+    ],
+    [
+     "2026-12-19T00:29:16+00:00",
+     "ok"
+    ],
+    [
+     "2026-12-19T05:01:37+00:00",
+     "ok"
+    ],
+    [
+     "2026-12-19T09:10:49+00:00",
+     "ok"
+    ],
+    [
+     "2026-12-19T10:06:24+00:00",
+     "ok"
+    ],
+    [
+     "2026-12-19T13:52:41+00:00",
+     "ok"
+    ],
+    [
+     "2026-12-19T14:00:47+00:00",
+     "ok"
+    ]
+   ],
+   "full_count": 486
+  },
+  "un": {
+   "label": "UN Security Council Consolidated List",
+   "url": "https://scsanctions.un.org/resources/xml/en/consolidated.xml",
+   "count": 1008,
+   "published": "2026-12-19",
+   "fetched_at": "2026-12-19T14:00:47+00:00",
+   "status": "ok",
+   "sha256": "1bab354d7012b036722f80cfee32b826e05b22a2d9d08868e8fa42d3841a2cee",
+   "content_changed_at": "2026-12-19T10:06:24+00:00",
+   "changes": {
+    "events": [],
+    "added": 0,
+    "removed": 0,
+    "since": "2026-12-12",
+    "recent": []
+   },
+   "history": [
+    [
+     "2026-12-18T19:13:15+00:00",
+     "ok"
+    ],
+    [
+     "2026-12-18T21:18:07+00:00",
+     "ok"
+    ],
+    [
+     "2026-12-19T00:29:16+00:00",
+     "ok"
+    ],
+    [
+     "2026-12-19T05:01:37+00:00",
+     "ok"
+    ],
+    [
+     "2026-12-19T09:10:49+00:00",
+     "ok"
+    ],
+    [
+     "2026-12-19T10:06:24+00:00",
+     "ok"
+    ],
+    [
+     "2026-12-19T13:52:41+00:00",
+     "ok"
+    ],
+    [
+     "2026-12-19T14:00:47+00:00",
+     "ok"
+    ]
+   ],
+   "full_count": 1008
+  },
+  "eu": {
+   "label": "EU Consolidated Financial Sanctions",
+   "url": "https://www.sanctionsmap.eu/ (fallback: EC FSF server unavailable)",
+   "count": 8017,
+   "published": "2026-12-16",
+   "fetched_at": "2026-12-19T14:00:47+00:00",
+   "status": "ok",
+   "sha256": "506d0bd564d668f92b126348ec608d3dc6e23918167beef88cd8f8e58fd60edf",
+   "content_changed_at": "2026-12-19T13:52:41+00:00",
+   "changes": {
+    "events": [],
+    "added": 0,
+    "removed": 0,
+    "since": "2026-12-12",
+    "recent": []
+   },
+   "history": [
+    [
+     "2026-12-18T19:13:15+00:00",
+     "ok"
+    ],
+    [
+     "2026-12-18T21:18:07+00:00",
+     "ok"
+    ],
+    [
+     "2026-12-19T00:29:16+00:00",
+     "ok"
+    ],
+    [
+     "2026-12-19T05:01:37+00:00",
+     "ok"
+    ],
+    [
+     "2026-12-19T09:10:49+00:00",
+     "ok"
+    ],
+    [
+     "2026-12-19T10:06:24+00:00",
+     "ok"
+    ],
+    [
+     "2026-12-19T13:52:41+00:00",
+     "ok"
+    ],
+    [
+     "2026-12-19T14:00:47+00:00",
+     "ok"
+    ]
+   ],
+   "note": "full EC file of 2026-12-16 + 8 new listings from the EU Sanctions Map; delistings after 2026-12-16 not yet reflected (EC server unavailable)",
+   "mode": "snapshot",
+   "full_count": 8017
+  },
+  "uk": {
+   "label": "UK Sanctions List (FCDO)",
+   "url": "https://sanctionslist.fcdo.gov.uk/docs/UK-Sanctions-List.csv",
+   "count": 6479,
+   "published": "2026-12-17",
+   "fetched_at": "2026-12-19T14:00:47+00:00",
+   "status": "ok",
+   "sha256": "f7f28ab11576bd48c387a80bf6dd835340158f7b04b63ea5d9b4499261615264",
+   "content_changed_at": "2026-12-19T10:06:24+00:00",
+   "changes": {
+    "events": [],
+    "added": 0,
+    "removed": 0,
+    "since": "2026-12-12",
+    "recent": []
+   },
+   "history": [
+    [
+     "2026-12-18T19:13:15+00:00",
+     "ok"
+    ],
+    [
+     "2026-12-18T21:18:07+00:00",
+     "ok"
+    ],
+    [
+     "2026-12-19T00:29:16+00:00",
+     "ok"
+    ],
+    [
+     "2026-12-19T05:01:37+00:00",
+     "ok"
+    ],
+    [
+     "2026-12-19T09:10:49+00:00",
+     "ok"
+    ],
+    [
+     "2026-12-19T10:06:24+00:00",
+     "ok"
+    ],
+    [
+     "2026-12-19T13:52:41+00:00",
+     "ok"
+    ],
+    [
+     "2026-12-19T14:00:47+00:00",
+     "ok"
+    ]
+   ],
+   "full_count": 6479
+  },
+  "us_trade": {
+   "label": "US export control lists (BIS Entity, Denied Persons, Unverified, MEU; State Dept.)",
+   "url": "https://data.trade.gov/downloadable_consolidated_screening_list/v1/consolidated.json",
+   "count": 6265,
+   "published": "",
+   "fetched_at": "2026-12-19T14:00:47+00:00",
+   "status": "ok",
+   "sha256": "a3474039a97658cb8dbadc1c77467ab605632d62b29185124f6c02fa4a52dff3",
+   "content_changed_at": "2026-12-19T10:06:24+00:00",
+   "changes": {
+    "events": [
+     [
+      "2026-12-18T21:18:07+00:00",
+      48,
+      1
+     ]
+    ],
+    "added": 48,
+    "removed": 1,
+    "since": "2026-12-12",
+    "recent": [
+     [
+      "Megaspeed International Sdn. Bhd.",
+      "40f5a6d2da2ad13d77623a8411528eff946e020956f8c35e23cf8e48",
+      "2026-12-18T21:18:07+00:00"
+     ],
+     [
+      "Novagate Cloud Brazil LTDA",
+      "fb75d5b48f2ace44a1f9a07c7b8a122b59f848b8ba075bc43b019a89",
+      "2026-12-18T21:18:07+00:00"
+     ],
+     [
+      "Alprotek Technology Limited",
+      "5c81f97b827e8ce0fcdf94264585b4b67530b625dcc214920e07200a",
+      "2026-12-18T21:18:07+00:00"
+     ],
+     [
+      "Global Chip Limited",
+      "7da797fc2d8cc75110d1c7706333789a986e81fa75bf3ce2a20a4ff0",
+      "2026-12-18T21:18:07+00:00"
+     ],
+     [
+      "Wild Bidder Limited",
+      "827d42df8af2376101325e6c0e1a9edfa4ba58ad83ee17824a7f612f",
+      "2026-12-18T21:18:07+00:00"
+     ],
+     [
+      "Novagate Cloud",
+      "5efdf9d62d14406e541e3f678b1943804c6449ac2050e1dcdc8515af",
+      "2026-12-18T21:18:07+00:00"
+     ],
+     [
+      "Pt Megaspeed International Indonesia",
+      "8d68d33b44953df97d32c5d7d35cc5d50345625bc81a389c3da2cd6f",
+      "2026-12-18T21:18:07+00:00"
+     ],
+     [
+      "PT. Novagate Cloud Indonesia",
+      "508ac71c36e79a7b1f5bdbc3b317d5c6f28897546dbc070a19cb1c50",
+      "2026-12-18T21:18:07+00:00"
+     ],
+     [
+      "NHP Solution Co., Ltd.",
+      "99a0de5205f6fbc02bce98269e25a04f360b2eff9db80847a98d3a43",
+      "2026-12-18T21:18:07+00:00"
+     ],
+     [
+      "Ubitus KK",
+      "402b65dc4abf38b568d68647336203ff6d9cc5ec7771875bacee90d9",
+      "2026-12-18T21:18:07+00:00"
+     ],
+     [
+      "Visual Technology Inc.",
+      "5d84ab190c04efb286d1ccbf1c200255d1d76863a68d9c45522d0f13",
+      "2026-12-18T21:18:07+00:00"
+     ],
+     [
+      "Aolani Cloud Sdn Bhd",
+      "2e64bb0cfbe780e65f602b345dc1840c057332d698b7d553ab3f54a0",
+      "2026-12-18T21:18:07+00:00"
+     ],
+     [
+      "Cosmos International Consultancy",
+      "ea221b39772d3722b19597008bb56808e60c7bfec503d3dc6c6f3132",
+      "2026-12-18T21:18:07+00:00"
+     ],
+     [
+      "CHK Trading Sdn Bhd",
+      "b8cabd527223756cbcfe6f675347160556eb765dd3b01884fcee2b1a",
+      "2026-12-18T21:18:07+00:00"
+     ],
+     [
+      "Fusion Digital Sdn. Bhd.",
+      "f6a19467cbb70b96bc481551749e97336803f90b6064101550be3756",
+      "2026-12-18T21:18:07+00:00"
+     ],
+     [
+      "Gamma Ilham Sdn. Bhd.",
+      "bd5eae75ef775198f7dd55f38414bb7b85c8bf4a5762a69924ba1b94",
+      "2026-12-18T21:18:07+00:00"
+     ],
+     [
+      "Greaterheat Pte. Ltd.",
+      "2ca72efd55a0b2754153fbcff499d9aa7fccae53a0e3e521bf8adf3f",
+      "2026-12-18T21:18:07+00:00"
+     ],
+     [
+      "Novagate Cloud Sdn Bhd",
+      "0c4dc6562b1d7d8376566c90086b1c5a5220d22adb4115bd55b45823",
+      "2026-12-18T21:18:07+00:00"
+     ],
+     [
+      "Titan AI Tech Pte Ltd.",
+      "6f75f8c876dd8efe60698747616c5d50a27c8fc152cb94843f1bd4c2",
+      "2026-12-18T21:18:07+00:00"
+     ],
+     [
+      "ZData Computility",
+      "1e4ad50d9fbe5cd4e50f0876eb9aa86a96adf2c1e8263f6b92c44bd3",
+      "2026-12-18T21:18:07+00:00"
+     ]
+    ]
+   },
+   "history": [
+    [
+     "2026-12-18T19:13:15+00:00",
+     "ok"
+    ],
+    [
+     "2026-12-18T21:18:07+00:00",
+     "ok"
+    ],
+    [
+     "2026-12-19T00:29:16+00:00",
+     "ok"
+    ],
+    [
+     "2026-12-19T05:01:37+00:00",
+     "ok"
+    ],
+    [
+     "2026-12-19T09:10:49+00:00",
+     "ok"
+    ],
+    [
+     "2026-12-19T10:06:24+00:00",
+     "ok"
+    ],
+    [
+     "2026-12-19T13:52:41+00:00",
+     "ok"
+    ],
+    [
+     "2026-12-19T14:00:47+00:00",
+     "ok"
+    ]
+   ],
+   "full_count": 6265
+  },
+  "ch_seco": {
+   "label": "Switzerland SECO sanctions",
+   "url": "https://www.sesam.search.admin.ch/sesam-search-web/pages/downloadXmlGesamtliste.xhtml?lang=en&action=downloadXmlGesamtlisteAction",
+   "count": 19321,
+   "published": "2026-12-12",
+   "fetched_at": "2026-12-19T14:00:47+00:00",
+   "status": "ok",
+   "sha256": "d3f88286b4e20a41728e4151f4a74aa19c70b5f5da5bfddc9dd9bf387cd2972e",
+   "content_changed_at": "2026-12-19T10:06:24+00:00",
+   "changes": {
+    "events": [],
+    "added": 0,
+    "removed": 0,
+    "since": "2026-12-12",
+    "recent": []
+   },
+   "history": [
+    [
+     "2026-12-18T19:13:15+00:00",
+     "ok"
+    ],
+    [
+     "2026-12-18T21:18:07+00:00",
+     "ok"
+    ],
+    [
+     "2026-12-19T00:29:16+00:00",
+     "ok"
+    ],
+    [
+     "2026-12-19T05:01:37+00:00",
+     "ok"
+    ],
+    [
+     "2026-12-19T09:10:49+00:00",
+     "ok"
+    ],
+    [
+     "2026-12-19T10:06:24+00:00",
+     "ok"
+    ],
+    [
+     "2026-12-19T13:52:41+00:00",
+     "ok"
+    ],
+    [
+     "2026-12-19T14:00:47+00:00",
+     "ok"
+    ]
+   ],
+   "full_count": 19321
+  },
+  "ca_sema": {
+   "label": "Canada Consolidated Autonomous Sanctions",
+   "url": "https://www.international.gc.ca/world-monde/assets/office_docs/international_relations-relations_internationales/sanctions/sema-lmes.xml",
+   "count": 5830,
+   "published": "",
+   "fetched_at": "2026-12-19T14:00:47+00:00",
+   "status": "ok",
+   "sha256": "d8272270870ec522f788788e080de795dd2bfa5fd2a35310b9a6b5a39c1a7913",
+   "content_changed_at": "2026-12-19T10:06:24+00:00",
+   "changes": {
+    "events": [],
+    "added": 0,
+    "removed": 0,
+    "since": "2026-12-12",
+    "recent": []
+   },
+   "history": [
+    [
+     "2026-12-18T19:13:15+00:00",
+     "ok"
+    ],
+    [
+     "2026-12-18T21:18:07+00:00",
+     "ok"
+    ],
+    [
+     "2026-12-19T00:29:16+00:00",
+     "ok"
+    ],
+    [
+     "2026-12-19T05:01:37+00:00",
+     "ok"
+    ],
+    [
+     "2026-12-19T09:10:49+00:00",
+     "ok"
+    ],
+    [
+     "2026-12-19T10:06:24+00:00",
+     "ok"
+    ],
+    [
+     "2026-12-19T13:52:41+00:00",
+     "ok"
+    ],
+    [
+     "2026-12-19T14:00:47+00:00",
+     "ok"
+    ]
+   ],
+   "full_count": 5830
+  },
+  "au_dfat": {
+   "label": "Australia DFAT Consolidated List",
+   "url": "https://www.dfat.gov.au/sites/default/files/Australian_Sanctions_Consolidated_List.xlsx",
+   "count": 4024,
+   "published": "",
+   "fetched_at": "2026-12-19T14:00:47+00:00",
+   "status": "ok",
+   "sha256": "6f53b59015c871bcd9d70fcb4f0225bcb1a76ab6067d8610c33f581b6853e9bf",
+   "content_changed_at": "2026-12-19T10:06:24+00:00",
+   "changes": {
+    "events": [],
+    "added": 0,
+    "removed": 0,
+    "since": "2026-12-12",
+    "recent": []
+   },
+   "history": [
+    [
+     "2026-12-18T19:13:15+00:00",
+     "ok"
+    ],
+    [
+     "2026-12-18T21:18:07+00:00",
+     "ok"
+    ],
+    [
+     "2026-12-19T00:29:16+00:00",
+     "ok"
+    ],
+    [
+     "2026-12-19T05:01:37+00:00",
+     "ok"
+    ],
+    [
+     "2026-12-19T09:10:49+00:00",
+     "ok"
+    ],
+    [
+     "2026-12-19T10:06:24+00:00",
+     "ok"
+    ],
+    [
+     "2026-12-19T13:52:41+00:00",
+     "ok"
+    ],
+    [
+     "2026-12-19T14:00:47+00:00",
+     "ok"
+    ]
+   ],
+   "full_count": 4024
+  },
+  "uae": {
+   "label": "UAE Local Terrorist List (EOCN)",
+   "url": "https://www.uaeiec.gov.ae/API/Upload/DownloadFile?FileID=b60dd6ac-8ac3-4d0b-806a-377a571130e7",
+   "count": 311,
+   "published": "",
+   "fetched_at": "2026-12-19T14:00:47+00:00",
+   "status": "ok",
+   "sha256": "c23fa6f23b90bcc4eab4e322750df1bfb6d278c42e7eb55b847033535369f58f",
+   "content_changed_at": "2026-12-19T10:06:24+00:00",
+   "changes": {
+    "events": [],
+    "added": 0,
+    "removed": 0,
+    "since": "2026-12-12",
+    "recent": []
+   },
+   "history": [
+    [
+     "2026-12-18T19:13:15+00:00",
+     "ok"
+    ],
+    [
+     "2026-12-18T21:18:07+00:00",
+     "ok"
+    ],
+    [
+     "2026-12-19T00:29:16+00:00",
+     "ok"
+    ],
+    [
+     "2026-12-19T05:01:37+00:00",
+     "ok"
+    ],
+    [
+     "2026-12-19T09:10:49+00:00",
+     "ok"
+    ],
+    [
+     "2026-12-19T10:06:24+00:00",
+     "ok"
+    ],
+    [
+     "2026-12-19T13:52:41+00:00",
+     "ok"
+    ],
+    [
+     "2026-12-19T14:00:47+00:00",
+     "ok"
+    ]
+   ],
+   "full_count": 311
+  },
+  "pep": {
+   "label": "PEP and family members (Wikidata, CC0)",
+   "url": "https://query.wikidata.org/sparql",
+   "count": 120962,
+   "published": "2026-12-19",
+   "fetched_at": "2026-12-19T09:34:21+00:00",
+   "status": "ok",
+   "kind": "pep",
+   "sha256": "03aa8055da4b6c01c6bb58e038ebb62b390250224bd37a42c80e76edfc1dd37b"
+  }
+ }
+}
