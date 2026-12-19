@@ -11,6 +11,7 @@ Sources (all official, free to use):
   qa_nctc    Qatar NCTC Unified Sanctions List, local (national) designations only
   mdb_debar  Multilateral development banks: IDB sanctions + cross-debarments by World Bank,
              ADB, EBRD, AfDB (IDB open data, CC BY 4.0)
+  kg_fiu     Kyrgyz Republic FIU national sanctions list (individuals), XML from the FIU API
   us_fincen  FinCEN Section 311 / 9714 special measures (institutions of primary
              money-laundering concern), public domain
 
@@ -107,6 +108,13 @@ SOURCES = {
         "publisher": "Inter-American Development Bank open data",
         "licence": "CC BY 4.0",
         "cap": "yellow",      # debarment is a risk indicator, not a sanction
+    },
+    "kg_fiu": {
+        "label": "Kyrgyz Republic national sanctions list (FIU)",
+        "url": "https://fiu.gov.kg/api/v1/public/sanction-lists/PERSON_PHYSIC/report?fileType=XML",
+        "file": "kg_fiu.xml",
+        "publisher": "State Financial Intelligence Service, Kyrgyz Republic",
+        "licence": "Official publication",
     },
     "us_fincen": {
         "label": "FinCEN Section 311 / 9714 special measures (USA)",
@@ -786,6 +794,53 @@ def parse_mdb(data: bytes):
     return out, last
 
 
+# ---------------------------------------------------------------- Kyrgyz Republic FIU
+
+KG_NAME = re.compile(r"(^|_)(name|fio|fullname|surname|lastname|firstname|middlename|patronymic|"
+                     r"familiya|imya|otchestvo|naimenovanie)($|_)|наимен|фамил|имя|отчеств|фио", re.I)
+KG_PART_ORDER = [re.compile(x, re.I) for x in (r"sur|last|famil|фамил", r"first|imya|^name$|имя", r"middle|patron|otch|отчеств")]
+KG_DOB = re.compile(r"birth|dob|рожд", re.I)
+KG_CTRY = re.compile(r"nation|citizen|country|граждан", re.I)
+
+
+def parse_kg(data: bytes):
+    """The FIU XML has one element per person. The schema is not documented, so records and
+    fields are found by tag names; an unknown layout fails loudly with the tags it saw."""
+    root = parse_xml(data)
+    from collections import Counter
+    counts = Counter(el.tag for el in root.iter() if isinstance(el.tag, str) and len(el) >= 2)
+    if not counts:
+        raise RuntimeError("FIU XML has no records")
+    rec_tag = max(counts, key=lambda t: (counts[t] if counts[t] > 1 else 0, -len(t)))
+    out = []
+    for i, rec in enumerate(root.iter(rec_tag)):
+        fields = [(el.tag, clean(el.text)) for el in rec.iter() if el is not rec and isinstance(el.tag, str) and clean(el.text)]
+        fields += [(k, clean(v)) for k, v in rec.attrib.items() if clean(v)]
+        names, parts, dobs, ctry = [], {}, [], []
+        for tag, val in fields:
+            if KG_DOB.search(tag):
+                dobs.append(normalize_date(val))
+            elif KG_CTRY.search(tag):
+                ctry.append(val)
+            elif KG_NAME.search(tag):
+                slot = next((k for k, rx in enumerate(KG_PART_ORDER) if rx.search(tag)), None)
+                if slot is None:
+                    names.append(val)
+                else:
+                    parts.setdefault(slot, val)
+        if parts:
+            names.insert(0, " ".join(parts[k] for k in sorted(parts)))
+        names = [n for x in names for n in re.split(r"\s*;\s*", x) if len(n) > 2]
+        rid = next((v for t, v in fields if re.search(r"(^|_)(id|number|num|code)$", t, re.I)), str(i))
+        en = entry(f"KG-{rid}", "P", names, dobs, ctry, ["Kyrgyz Republic national list"])
+        if en:
+            out.append(en)
+    if not out:
+        sample = sorted({t for t, _ in [(el.tag, 0) for el in next(root.iter(rec_tag)).iter()]})
+        raise RuntimeError(f"FIU XML layout not recognised: record <{rec_tag}> with fields {sample[:20]}")
+    return out, ""
+
+
 # ---------------------------------------------------------------- FinCEN 311 / 9714
 
 FINCEN_SKIP = re.compile(r"^(burma|democratic people|islamic republic of iran|nauru|ukraine|convertible virtual currency|mexican gambling)", re.I)
@@ -827,7 +882,7 @@ def parse_fincen(data: bytes):
 
 
 PARSERS = {"us_trade": parse_us_trade, "ch_seco": parse_seco, "ca_sema": parse_ca, "au_dfat": parse_dfat, "ofac_sdn": parse_ofac, "ofac_cons": parse_ofac, "un": parse_un, "eu": parse_eu, "uk": parse_uk, "uae": parse_uae,
-           "qa_nctc": parse_qa, "mdb_debar": parse_mdb, "us_fincen": parse_fincen}
+           "qa_nctc": parse_qa, "mdb_debar": parse_mdb, "us_fincen": parse_fincen, "kg_fiu": parse_kg}
 
 
 # ---------------------------------------------------------------- dates
