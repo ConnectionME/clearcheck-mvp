@@ -434,11 +434,6 @@
       ${h.length ? `<br><span class="muted small">${h.filter((x) => x[1] === "ok").length}/${h.length} successful updates (last ${h.length})</span>` : ""}
       ${s.error && s.status !== "ok" ? `<br><span class="muted small">Last attempt ${dt(s.last_attempt)}: ${esc(s.error)}</span>` : ""}</td></tr>`;
     }).join("");
-    const recent = Object.entries(META.sources).filter(([k]) => k !== "pep")
-      .flatMap(([k, s]) => ((s.changes && s.changes.recent) || []).map((r) => ({ n: r[0], ref: r[1], at: r[2], label: s.label })))
-      .sort((a, b) => (a.at < b.at ? 1 : -1)).slice(0, 20);
-    $("#src-recent").innerHTML = recent.length ? recent.map((r) => `<tr><td>${esc(r.at.slice(0, 10))}</td><td dir="auto">${esc(r.n)}</td><td>${esc(r.label)}</td><td>${esc(r.ref)}</td></tr>`).join("")
-      : `<tr><td colspan="4" class="muted">No additions recorded yet (tracking started 18 Dec 2026).</td></tr>`;
   }
   window.addEventListener("hashchange", () => { if (location.hash === "#sources" && META) show("sources"); });
 
