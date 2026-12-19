@@ -14,6 +14,7 @@
     <a href="#" data-go="home">New check</a>
     <a href="#" data-go="history">History</a>
     <a href="#" data-go="sources">Sources</a>
+    <span id="who" class="small muted"></span>
   </nav>
 </header>
 
@@ -38,8 +39,8 @@
       <div class="row">
         <label>Client / file reference <span class="muted">(optional)</span>
           <input name="ref" placeholder="e.g. ONB-2026-031"></label>
-        <label>Checked by
-          <input name="user" placeholder="Your name"></label>
+        <label>Checked by <span class="muted">(remembered on this device)</span>
+          <input name="user" placeholder="Your name" required minlength="2" autocomplete="name"></label>
       </div>
       <button class="primary" type="submit" id="btn-check" disabled>Loading lists…</button>
     </form>

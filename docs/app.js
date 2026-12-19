@@ -76,6 +76,11 @@
 
   // ------------------------------------------------------------ search
   $("#f-search").user.value = localStorage.getItem(UKEY) || "";
+  function showWho() {
+    const u = localStorage.getItem(UKEY);
+    $("#who").textContent = u ? "· " + u : "";
+  }
+  showWho();
   $("#f-search").addEventListener("submit", (e) => {
     e.preventDefault();
     const f = e.target;
@@ -85,6 +90,7 @@
     };
     if (!input.name) return;
     localStorage.setItem(UKEY, input.user);
+    showWho();
     show("scan");
     $("#scan-text").textContent = `Checking "${input.name}" against ${Object.keys(META.sources).length} lists…`;
     if (input.type === "P") $("#scan-text").textContent += " (PEP list)";
